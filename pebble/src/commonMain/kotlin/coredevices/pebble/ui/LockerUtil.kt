@@ -60,6 +60,7 @@ import coredevices.pebble.Platform
 import coredevices.pebble.account.FirestoreLocker
 import coredevices.pebble.account.FirestoreLockerEntry
 import coredevices.pebble.rememberLibPebble
+import coredevices.pebble.rememberWatches
 import coredevices.pebble.services.AppstoreCache
 import coredevices.pebble.services.PEBBLE_FEED_URL
 import coredevices.pebble.services.PebbleAccountProvider
@@ -368,10 +369,9 @@ fun WatchType.modelDescription() = when (this) {
 
 @Composable
 fun lastConnectedWatch(): KnownPebbleDevice? {
-    val libPebble = rememberLibPebble()
-    val watches by libPebble.watches.collectAsState()
+    val watches = rememberWatches()
     val lastConnectedWatch = remember(watches) {
-        watches.sortedWith(PebbleDeviceComparator).filterIsInstance<KnownPebbleDevice>()
+        watches.orEmpty().sortedWith(PebbleDeviceComparator).filterIsInstance<KnownPebbleDevice>()
             .firstOrNull()
     }
     return lastConnectedWatch
@@ -379,19 +379,7 @@ fun lastConnectedWatch(): KnownPebbleDevice? {
 
 @Composable
 fun connectedWatch(): CommonConnectedDevice? {
-    val libPebble = rememberLibPebble()
-    val watchesFiltered = remember {
-        libPebble.watches.map { it.filterIsInstance<CommonConnectedDevice>() }
-    }
-    // Gravel: starts from the current watch list, so a screen that re-enters composition
-    // (WatchOnboardingScreen after the build picker) does not see a disconnect for one frame.
-    val watches by watchesFiltered.collectAsState(
-        libPebble.watches.value.filterIsInstance<CommonConnectedDevice>()
-    )
-    val lastConnectedWatch = remember(watches) {
-        watches.firstOrNull()
-    }
-    return lastConnectedWatch
+    return rememberWatches().orEmpty().filterIsInstance<CommonConnectedDevice>().firstOrNull()
 }
 
 private suspend fun AppstoreSource.cachedCategoriesOrDefaultsForType(

@@ -13,6 +13,7 @@ import coredevices.coreapp.api.BugApi
 import coredevices.coreapp.util.FileLogWriter
 import coredevices.coreapp.util.generateDeviceSummary
 import coredevices.pebble.PebbleAppDelegate
+import coredevices.pebble.watchesOrEmpty
 import coredevices.ring.util.trace.TraceSessionExporter
 import coredevices.util.CompanionDevice
 import coredevices.util.CoreConfigFlow
@@ -149,7 +150,7 @@ class BugReportProcessor(
         private const val MAX_CONCURRENT_UPLOADS = 4
     }
 
-    private fun getPKJSSummary(): String {
+    private suspend fun getPKJSSummary(): String {
         return try {
             pebbleAppDelegate.getPKJSSessions()
         } catch (e: Exception) {
@@ -730,7 +731,7 @@ class BugReportProcessor(
     }
 
     suspend fun pebbleScreenContext(): String {
-        val watches = libPebble.watches.value.sortedByDescending {
+        val watches = libPebble.watchesOrEmpty().sortedByDescending {
             when (it) {
                 is KnownPebbleDevice -> it.lastConnected.epochSeconds
                 else -> 0

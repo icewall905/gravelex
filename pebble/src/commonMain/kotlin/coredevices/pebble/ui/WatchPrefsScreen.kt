@@ -1,6 +1,7 @@
 package coredevices.pebble.ui
 
 import androidx.compose.foundation.layout.Column
+import coredevices.pebble.rememberWatches
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -124,7 +125,7 @@ fun watchPrefs(): List<SettingsItem> {
     val weatherFetcher = koinInject<WeatherFetcher>()
     val quickLaunchOptions = quickLaunchOptions(libPebble)
     val healthSettings by libPebble.healthSettings.collectAsState(null)
-    val watches by libPebble.watches.collectAsState()
+    val watches = rememberWatches().orEmpty()
     val libConfig by libPebble.config.collectAsState()
     val showHealthPrefs = healthSettings?.trackingEnabled == true && watches.any {
         it is KnownPebbleDevice && watchReceivesWatchPrefs(it.capabilities, libConfig)

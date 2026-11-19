@@ -1,6 +1,7 @@
 package com.anopticlabs.gravel.app
 
 import android.content.Context
+import coredevices.pebble.watchesOrEmpty
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,7 +71,7 @@ class NotebookWatchAppControls(
     private val clearTrust: () -> Boolean,
     private val installRelease: suspend (WatchAppRelease) -> WatchAppInstallResult,
     private val removeApp: suspend () -> Boolean,
-    private val watchConnected: () -> Boolean,
+    private val watchConnected: suspend () -> Boolean,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -246,6 +247,6 @@ internal fun notebookWatchAppControls(context: Context, libPebble: () -> LibPebb
         clearTrust = trust::clear,
         installRelease = { installer.install(it) },
         removeApp = { removeNotebookWatchApp(libPebble()) },
-        watchConnected = { libPebble().watches.value.any { it is ConnectedPebbleDevice } },
+        watchConnected = { libPebble().watchesOrEmpty().any { it is ConnectedPebbleDevice } },
     )
 }

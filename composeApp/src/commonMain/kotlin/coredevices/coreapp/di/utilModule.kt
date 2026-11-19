@@ -1,6 +1,7 @@
 package coredevices.coreapp.di
 
 import coredevices.util.sync.SyncHandler
+import coredevices.pebble.watchesOrEmpty
 import coredevices.util.sync.SyncManager
 import AppUpdateTracker
 import NextBugReportContext
@@ -197,7 +198,7 @@ val utilModule = module {
                     .getOverlayEntriesPageAfter(afterTimestamp, afterType, limit)
             },
             readWatchBattery = {
-                get<LibPebble>().watches.value
+                get<LibPebble>().watchesOrEmpty()
                     .filterIsInstance<ConnectedPebbleDevice>()
                     .singleOrNull()
                     ?.let { watch ->

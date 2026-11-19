@@ -1,6 +1,7 @@
 package com.anopticlabs.gravel.firmware
 
 import CoreNav
+import coredevices.pebble.rememberWatches
 import CoreRoute
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -128,7 +129,7 @@ private val checkedDateFormat = LocalDate.Format {
 @Composable
 fun FirmwarePickerScreen(identifier: String?, fromOnboarding: Boolean, coreNav: CoreNav) {
     val libPebble = rememberLibPebble()
-    val watches by libPebble.watches.collectAsState()
+    val watches = rememberWatches().orEmpty()
     val watch = watches.firstOrNull {
         (identifier == null || it.identifier.asString == identifier) && it.firmwarePickerServes()
     } as CommonConnectedDevice?

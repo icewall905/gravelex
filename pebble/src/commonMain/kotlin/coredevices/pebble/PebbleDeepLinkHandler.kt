@@ -172,15 +172,15 @@ class RealPebbleDeepLinkHandler(
 
             uri.scheme == "pebblejs" && uri.host?.startsWith("close") == true -> {
                 val data = uri.encodedFragment ?: return false
-                libPebble.watches.value
-                    .filterIsInstance<ConnectedPebbleDevice>()
-                    .firstOrNull { it.currentPKJSSession.value != null }
-                    ?.currentPKJSSession
-                    ?.value
-                    ?.triggerOnWebviewClosed(data) ?: run {
-                        logger.w { "No PKJS session found, cannot handle webview close" }
-                        return false
-                    }
+                GlobalScope.launch {
+                    libPebble.watches.first()
+                        .filterIsInstance<ConnectedPebbleDevice>()
+                        .firstOrNull { it.currentPKJSSession.value != null }
+                        ?.currentPKJSSession
+                        ?.value
+                        ?.triggerOnWebviewClosed(data)
+                        ?: logger.w { "No PKJS session found, cannot handle webview close" }
+                }
                 true
             }
 
@@ -216,15 +216,17 @@ class RealPebbleDeepLinkHandler(
             _snackBarMessages.tryEmit("Failed to load language pack file")
             return false
         }
-        val connectedWatch =
-            libPebble.watches.value.filterIsInstance<ConnectedPebble.Language>().firstOrNull()
-        if (connectedWatch == null) {
-            logger.w { "handleLanguagePack: no connected watch" }
-            _snackBarMessages.tryEmit("Failed to load language pack: no connected watch")
-            return false
+        GlobalScope.launch {
+            val connectedWatch =
+                libPebble.watches.first().filterIsInstance<ConnectedPebble.Language>().firstOrNull()
+            if (connectedWatch == null) {
+                logger.w { "handleLanguagePack: no connected watch" }
+                _snackBarMessages.tryEmit("Failed to load language pack: no connected watch")
+                return@launch
+            }
+            _snackBarMessages.tryEmit("Installing language pack...")
+            connectedWatch.installLanguagePack(file, name)
         }
-        _snackBarMessages.tryEmit("Installing language pack...")
-        connectedWatch.installLanguagePack(file, name)
         return true
     }
 

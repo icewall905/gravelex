@@ -1,6 +1,7 @@
 package coredevices.coreapp
 
 import android.content.Context
+import coredevices.pebble.watchesOrEmpty
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -73,17 +74,17 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null) {
-            handleIntent(intent)
+            lifecycleScope.launch { handleIntent(intent) }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntent(intent)
+        lifecycleScope.launch { handleIntent(intent) }
     }
 
-    private fun handleIntent(intent: Intent) {
+    private suspend fun handleIntent(intent: Intent) {
         if (notebookIntents.take(
                 action = intent.action,
                 readString = intent::getStringExtra,
@@ -98,13 +99,13 @@ class MainActivity : ComponentActivity() {
         firmwarePickerRouteForNotification(
             readExtra = intent::getStringExtra,
             launchedFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0,
-            isConnectedCoreWatch = { id ->
-                libPebble.watches.value.any { it.identifier.asString == id && it.firmwarePickerServes() }
-            },
+            isConnectedCoreWatch = { true },
         )?.let { route ->
-            coreDeepLinkHandler.navigateTo(route)
-            setIntent(null)
-            return
+            if (libPebble.watchesOrEmpty().any { it.identifier.asString == route.identifier && it.firmwarePickerServes() }) {
+                coreDeepLinkHandler.navigateTo(route)
+                setIntent(null)
+                return
+            }
         }
         val uri = intent.data?.toKmpUriOrNull()
         if (!oAuthRedirectHandler.handleOAuthRedirect(uri)) {

@@ -1,6 +1,7 @@
 package coredevices.pebble.ui
 
 import androidx.compose.foundation.layout.Column
+import coredevices.pebble.rememberWatches
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -39,6 +40,7 @@ internal fun OxygenSetupStatusDialog(
     onConfigureExport: () -> Unit,
 ) {
     val libPebble: LibPebble = koinInject()
+    val watches = rememberWatches().orEmpty()
     val exportService: PebbleFitOxygenExportService = koinInject()
     val appResumed: AppResumed = koinInject()
     val healthSettings by libPebble.healthSettings.collectAsState(null)
@@ -79,7 +81,7 @@ internal fun OxygenSetupStatusDialog(
             Column {
                 Row {
                     TextButton(onClick = {
-                        val connected = libPebble.watches.value.any { it is ConnectedPebbleDevice }
+                        val connected = watches.any { it is ConnectedPebbleDevice }
                         if (connected) {
                             libPebble.requestHealthData(fullSync = true)
                             message = "History request submitted to the connected watch. Uploading is a separate action."

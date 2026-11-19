@@ -1,6 +1,7 @@
 package com.anopticlabs.gravel.ui
 
 import androidx.compose.foundation.clickable
+import coredevices.pebble.rememberWatches
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -177,7 +178,7 @@ fun notebookWatchAppSettings(tab: NotebookTab?, notebookShown: Boolean, snackbar
 @Composable
 internal fun rememberWatchButtonsCanBeSet(): Boolean {
     val libPebble = rememberLibPebble()
-    val watches by libPebble.watches.collectAsState()
+    val watches = rememberWatches().orEmpty()
     val config by libPebble.config.collectAsState()
     return watchButtonsCanBeSet(
         watches.filterIsInstance<ConnectedPebbleDevice>().map { it.capabilities },

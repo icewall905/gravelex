@@ -1,6 +1,7 @@
 package coredevices.pebble.ui
 
 import CommonRoutes
+import coredevices.pebble.watchesOrEmpty
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -1125,8 +1126,7 @@ suspend fun CommonApp.showSettings(
                 return
             }
 
-            val watch = libPebble.watches.value.filterIsInstance<ConnectedPebbleDevice>()
-                .firstOrNull()
+            val watch = libPebble.watchesOrEmpty().filterIsInstance<ConnectedPebbleDevice>().firstOrNull()
             if (type == AppType.Plugin || hasPlugin && (watch == null || !isCompatible)) {
                 // A plugin's config page is phone-side; no watch or PKJS session to launch.
                 val url = libPebble.appConfigPageUrl(uuid) ?: run {
