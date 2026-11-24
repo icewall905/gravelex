@@ -777,10 +777,13 @@ fun LockerEntry.wrap(config: WatchConfigFlow): LockerWrapper? {
         sideloaded = sideloaded,
         configurable = configurable,
         sync = orderIndex < config.value.lockerSyncLimitV2,
+        hasPlugin = hasLoadablePlugin(),
     )
 }
 
-fun findSystemApp(uuid: Uuid): SystemApps? = SystemApps.entries.find { it.uuid == uuid }
+internal fun LockerEntry.hasLoadablePlugin(): Boolean = pluginManifest != null && !isLegacy(manifestVersion)
+
+internal fun findSystemApp(uuid: Uuid): SystemApps? = SystemApps.entries.find { it.uuid == uuid }
 
 /** For a store that doesn't send appinfo fields: keeps what the pbw gave us. */
 internal fun LockerEntry.withAppInfoOf(existing: LockerEntry) = copy(

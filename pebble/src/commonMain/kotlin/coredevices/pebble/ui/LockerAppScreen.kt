@@ -1124,7 +1124,9 @@ suspend fun CommonApp.showSettings(
                 return
             }
 
-            if (type == AppType.Plugin) {
+            val watch = libPebble.watches.value.filterIsInstance<ConnectedPebbleDevice>()
+                .firstOrNull()
+            if (type == AppType.Plugin || hasPlugin && (watch == null || !isCompatible)) {
                 // A plugin's config page is phone-side; no watch or PKJS session to launch.
                 val url = libPebble.appConfigPageUrl(uuid) ?: run {
                     topBarParams.showSnackbar("$title has no settings")
@@ -1136,8 +1138,6 @@ suspend fun CommonApp.showSettings(
                 )
                 return
             }
-            val watch = libPebble.watches.value.filterIsInstance<ConnectedPebbleDevice>()
-                .firstOrNull()
             //TODO: Handle multiple watches connected, selector?
             if (watch == null) {
                 logger.w("No connected watch found, cannot show settings")

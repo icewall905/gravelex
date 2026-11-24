@@ -83,6 +83,7 @@ sealed class LockerWrapper {
         val sideloaded: Boolean,
         val configurable: Boolean,
         val sync: Boolean,
+        val hasPlugin: Boolean,
     ) : LockerWrapper()
 
     data class SystemApp(
