@@ -382,6 +382,7 @@ enum class ProtocolCapsFlag(val value: Int) {
     SupportsNotificationWindowState(26),
     SupportsAppPermissions(27),
     SupportsMultipleLanguagePacks(28),
+    SupportsWeatherDbSizedRecords(29),
     ;
 
     companion object {
