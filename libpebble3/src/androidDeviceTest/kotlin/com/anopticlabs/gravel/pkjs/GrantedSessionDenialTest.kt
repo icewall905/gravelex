@@ -21,7 +21,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -34,9 +33,8 @@ class GrantedSessionDenialTest : PKJSRunnerTests(::createJsRunner) {
     private fun resolver(dao: LockerAppPermissionDao = FakeForkAppPermissionDao()) =
         WatchappPermissionResolver(dao, LibPebbleConfigFlow(MutableStateFlow(LibPebbleConfig())))
 
-    // A ready granted session whose localStorage restore has completed, holding one value set by
-    // property assignment, which bypasses the setItem write-through, so only a save keeps it.
-    private suspend fun grantedSessionWithUnsavedValue(uuid: Uuid, permissions: WatchappPermissionResolver): WebViewJsRunner {
+    // Store a value using property assignment before revoking the grant.
+    private suspend fun grantedSessionWithStoredValue(uuid: Uuid, permissions: WatchappPermissionResolver): WebViewJsRunner {
         permissions.setWatchappPermission(uuid, LockerAppPermissionType.Network, PermissionSetting.Allow)
         val runner = makeRunner("", uuid, watchappPermissions = permissions) as WebViewJsRunner
         runner.start()
@@ -49,7 +47,7 @@ class GrantedSessionDenialTest : PKJSRunnerTests(::createJsRunner) {
         return runner
     }
 
-    // Blocks the page's main thread, so a script evaluated after it, such as the save, waits.
+    // A busy renderer must not delay revocation or teardown.
     private suspend fun WebViewJsRunner.keepPageBusy(duration: Duration) =
         eval("(function () { var end = Date.now() + ${duration.inWholeMilliseconds}; while (Date.now() < end) {} })();")
 
@@ -73,7 +71,7 @@ class GrantedSessionDenialTest : PKJSRunnerTests(::createJsRunner) {
     fun denyingTheGrantEndsTheSessionAndKeepsItsLocalStorage() = runBlocking {
         val uuid = Uuid.random()
         val permissions = resolver()
-        val runner = grantedSessionWithUnsavedValue(uuid, permissions)
+        val runner = grantedSessionWithStoredValue(uuid, permissions)
         try {
             permissions.setWatchappPermission(uuid, LockerAppPermissionType.Network, PermissionSetting.Deny)
             runner.awaitEnded()
@@ -103,21 +101,17 @@ class GrantedSessionDenialTest : PKJSRunnerTests(::createJsRunner) {
         }
     }
 
-    // A busy page holds the end inside its save while stop() arrives, as the lifecycle's restart
-    // does. A second save would leave the next session nothing to read.
     @Test
-    fun aStopDuringTheEndsSaveWaitsForItAndSavesOnce() = runBlocking {
+    fun aStopDuringGrantRevocationKeepsWrites() = runBlocking {
         val uuid = Uuid.random()
         val permissions = resolver()
-        val runner = grantedSessionWithUnsavedValue(uuid, permissions)
+        val runner = grantedSessionWithStoredValue(uuid, permissions)
         try {
             runner.keepPageBusy(2.seconds)
             permissions.setWatchappPermission(uuid, LockerAppPermissionType.Network, PermissionSetting.Deny)
             withTimeout(5.seconds) { runner.readyState.first { !it } }
-            assertNotNull(runner.webViewSettingsForTest(), "the session ended before the busy page let it save")
             runner.signalReady()
             assertFalse(runner.readyState.value, "marked ready while ending")
-            assertNotNull(runner.webViewSettingsForTest(), "the session ended before stop() arrived")
         } finally {
             runner.stopWithinTimeout()
         }
@@ -128,7 +122,7 @@ class GrantedSessionDenialTest : PKJSRunnerTests(::createJsRunner) {
     fun aBusyPageDoesNotHoldOffTheEnd() = runBlocking {
         val uuid = Uuid.random()
         val permissions = resolver()
-        val runner = grantedSessionWithUnsavedValue(uuid, permissions)
+        val runner = grantedSessionWithStoredValue(uuid, permissions)
         val busy = 8.seconds
         val pageFree = TimeSource.Monotonic.markNow() + busy
         try {

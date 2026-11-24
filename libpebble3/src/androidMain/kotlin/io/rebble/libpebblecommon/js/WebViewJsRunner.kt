@@ -56,7 +56,6 @@ import io.rebble.libpebblecommon.locker.WatchappPermissionResolver
 import io.rebble.libpebblecommon.metadata.pbw.appinfo.PbwAppInfo
 import io.rebble.libpebblecommon.permissions.DataUsageRecorder
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -131,9 +130,7 @@ class WebViewJsRunner(
         const val PRIVATE_API_NAMESPACE = "_$API_NAMESPACE"
         const val STARTUP_URL = "file:///android_asset/webview_startup.html"
         private val PAGE_LOAD_TIMEOUT = 15.seconds
-        private val LOCAL_STORAGE_PERSIST_TIMEOUT = 5.seconds
         private val FRAME_EVAL_TIMEOUT = 10.seconds
-        private val PERSIST_TIMEOUT = 3.seconds
         private const val DENY_VIEW_WIDTH_PX = 320
         private const val DENY_VIEW_HEIGHT_PX = 240
         private const val DENY_HOST_PAGE_ASSET = "webview_deny_host.html"
@@ -173,7 +170,6 @@ class WebViewJsRunner(
     private val frameEvalResults = ConcurrentHashMap<String, CompletableDeferred<String>>()
 
     // Main thread only. The persist wait, parked so a renderer exit can release it.
-    private var persistWait: CancellableContinuation<Unit>? = null
 
     // Main thread only. Set once endGrantedSessionOnDenial starts, while its save still holds the view.
     private var ending = false
@@ -181,21 +177,11 @@ class WebViewJsRunner(
     // The live-toggle collector launched in start(), kept so stop() can cancel it (see there).
     private var networkPermissionCollector: Job? = null
     private val pageLoaded = CompletableDeferred<Boolean>()
-    private var restoreCompleted: Boolean = false
     private val initializedLock = Object()
     override val networkAccess = NetworkGate(permissions, appInfo.shortName, Uuid.parse(appInfo.uuid))
     private val publicJsInterface = WebViewPKJSInterface(this, device, context, remoteTimelineEmulator, jsTokenUtil)
     private val privateJsInterface = WebViewPrivatePKJSInterface(this, device, scope, _outgoingAppMessages, logMessages, jsTokenUtil, remoteTimelineEmulator, httpInterceptorManager, notificationConfigFlow, watchappPermissions, pluginRegistry, permissions, pluginClient)
-    private val localStorageInterface = WebViewJSLocalStorageInterface(appInfo.uuid, appContext) {
-        // The frame's localStorage stand-in computes its own length.
-        if (denyConstruction) return@WebViewJSLocalStorageInterface
-        runBlocking(Dispatchers.Main) {
-            webView?.evaluateJavascript(
-                it,
-                null
-            )
-        }
-    }
+    private val localStorageInterface = WebViewJSLocalStorageInterface(appInfo.uuid, appContext)
     private val geolocationInterface = WebViewGeolocationInterface(scope, this)
     private val nativeEvals = Channel<String>(Channel.UNLIMITED)
     // The startup page's CSP blocks the WebView's own WebSocket in every frame: this one is gated natively.
@@ -294,12 +280,6 @@ class WebViewJsRunner(
         }
     }
 
-    private fun releasePersistWait() {
-        persistWait?.let {
-            persistWait = null
-            if (it.isActive) it.resume(Unit)
-        }
-    }
 
     /** Called off the main thread, so blocking is fine. */
     private fun isNetworkAllowed(url: Uri?): Boolean {
@@ -318,7 +298,6 @@ class WebViewJsRunner(
         webSockets.close()
         xhr.close()
         geolocationInterface.endWatches()
-        releasePersistWait()
         view.destroy()
         synchronized(initializedLock) {
             webView = null
@@ -464,48 +443,16 @@ class WebViewJsRunner(
         }
     }
 
-    private fun restoreLocalStorage() {
+    private fun installLocalStorage() {
         runBlocking(Dispatchers.Main) {
-            webView?.takeIf { !ending }?.evaluateJavascript("""
-                (function() {
-                    window.localStorage.clear();
-                    const localStorageData = JSON.parse(window._localStorage.restoreState());
-                    for (const [key, value] of Object.entries(localStorageData)) {
-                        window.localStorage.setItem(key, value);
-                    }
-                    const originalSetItem = window.localStorage.setItem;
-                    const originalRemoveItem = window.localStorage.removeItem;
-                    const originalClear = window.localStorage.clear;
-                    
-                    ${/* Shim to keep _localStorage in sync with localStorage realtime as best we can (can't handle property accessors) */ ""}
-                    window.localStorage.setItem = function(key, value) {
-                        originalSetItem.call(this, key, value);
-                        window._localStorage.setItem(key, value);
-                    };
-                    window.localStorage.removeItem = function(key) {
-                        originalRemoveItem.call(this, key);
-                        window._localStorage.removeItem(key);
-                    };
-                    window.localStorage.clear = function() {
-                        originalClear.call(this);
-                        window._localStorage.clear();
-                    };
-                })();
-                window.__localStorageShimmed = true;
-            """.trimIndent()
-            ) {
-                restoreCompleted = true
-                logger.d { "localStorage shimmed" }
-            }
+            webView?.takeIf { !ending }?.evaluateJavascript(WebViewJSLocalStorageInterface.INSTALL_JS, null)
         }
     }
-
 
     override suspend fun start() {
         synchronized(initializedLock) {
             check(webView == null) { "WebviewJsRunner already started" }
         }
-        restoreCompleted = false
         try {
             init()
         } catch (e: CancellationException) {
@@ -631,42 +578,6 @@ class WebViewJsRunner(
             "unknown"
         }
 
-    // Called on the main thread. With no WebView left nothing would resume the wait, so it is
-    // skipped; onRenderProcessGone also releases a wait that is already parked. Bounded, because
-    // a page can keep its main thread busy for as long as it likes. The script clears only the
-    // page's storage, so the native store changes only in saveState's single call.
-    private suspend fun persistLocalStorage() {
-        val view = webView
-        if (rendererGone || view == null) {
-            logger.d { "Skipping persistLocalStorage: no usable WebView" }
-            return
-        }
-        val saved = withTimeoutOrNull(PERSIST_TIMEOUT) {
-            suspendCancellableCoroutine { cont ->
-                persistWait = cont
-                view.evaluateJavascript("""
-                    (function() {
-                        const data = {};
-                        for (let i = 0; i < window.localStorage.length; i++) {
-                            const key = window.localStorage.key(i);
-                            const value = window.localStorage.getItem(key);
-                            data[key] = value;
-                        }
-                        Storage.prototype.clear.call(window.localStorage);
-                        window._localStorage.saveState(JSON.stringify(data));
-                    })();
-                        """.trimIndent()
-                ) {
-                    releasePersistWait()
-                }
-            }
-        }
-        if (saved == null) {
-            persistWait = null
-            logger.w { "localStorage save for ${appInfo.uuid} did not finish within $PERSIST_TIMEOUT" }
-        }
-    }
-
     override suspend fun stop() {
         //TODO: Close config screens
         _readyState.value = false
@@ -686,19 +597,6 @@ class WebViewJsRunner(
                 // must have fully wound down before the teardown sequence proceeds.
                 networkPermissionCollector?.cancelAndJoin()
                 networkPermissionCollector = null
-                // Save final state of localStorage to our scoped storage, to catch any
-                // property-accessor changes (not caught by our shim).
-                // Skip if restoreLocalStorage() never completed: window.localStorage is
-                // still empty and persisting it would clear the user's stored settings
-                // (saveState() does a clear() first). MOB-6881.
-                // A deny session writes every change through as it happens and has no copy step.
-                if (denyConstruction) {
-                    logger.d { "Skipping persistLocalStorage: deny session" }
-                } else if (restoreCompleted) {
-                    persistLocalStorage()
-                } else {
-                    logger.d { "Skipping persistLocalStorage: restore did not complete" }
-                }
                 interfaces.forEach { (namespace, _) ->
                     webView?.removeJavascriptInterface(namespace)
                 }
@@ -720,8 +618,7 @@ class WebViewJsRunner(
                 // override never outlives the session and starves a later WebView
                 // (config page or the next app). Deliberately the LAST teardown step,
                 // after destroy(): the page's JS stays live through the earlier steps
-                // (persistLocalStorage even evaluates into it), and clearing the
-                // proxy any sooner would hand a denied app's still-running scripts a
+                // and clearing the proxy any sooner would hand a denied app's still-running scripts a
                 // WebSocket-egress window on every stop. No-op if this app was
                 // network-allowed.
                 runCatching { applyNetworkProxy(allowed = true) }
@@ -733,16 +630,13 @@ class WebViewJsRunner(
     // A session built as granted has no sandboxed frame and no response header, so a denial ends
     // it, as a renderer exit does, without waiting for the lifecycle's restart, which does not come
     // when the lifecycle's grant watcher never sees the grant differ from the value it started
-    // from. The save runs after the collector's proxy call. Must stay NonCancellable: stop()
-    // cancels the collector and then saves too, and a second save would store the localStorage
-    // this one emptied.
+    // from. The teardown must complete even while stop() is cancelling the collector.
     private suspend fun endGrantedSessionOnDenial() {
         withContext(NonCancellable + Dispatchers.Main) {
             if (webView == null) return@withContext
             logger.w { "Network grant for ${appInfo.longName} (${appInfo.uuid}) denied in a session built as granted; ending the session" }
             ending = true
             _readyState.value = false
-            if (restoreCompleted) persistLocalStorage()
             webView?.let { endSession(it) }
         }
     }
@@ -784,12 +678,12 @@ class WebViewJsRunner(
 
     override suspend fun loadAppJs(jsUrl: String) {
         // The session ends on the main thread, so each main-thread block here and in
-        // restoreLocalStorage reads the view again and returns once the session has ended or is ending.
+        // installLocalStorage reads the view again and returns once the session has ended or is ending.
         if (webView == null) {
             logger.w { "Not loading the app script: the session has ended" }
             return
         }
-        if (!denyConstruction) restoreLocalStorage()
+        if (!denyConstruction) installLocalStorage()
 
         if (jsUrl.isBlank() || !jsUrl.endsWith(".js")) {
             logger.e { "loadUrl passed to loadAppJs empty or invalid" }
