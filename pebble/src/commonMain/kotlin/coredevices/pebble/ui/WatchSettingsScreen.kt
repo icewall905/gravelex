@@ -1474,6 +1474,24 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     },
                     show = { pebbleFeatures.supportsNotificationHints() },
                 ),
+                basicSettingsToggleItem(
+                    title = "Answer calls on speaker",
+                    description = "Use the phone's speaker when answering a call from the watch, unless a headset is connected",
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Notifications,
+                    group = SettingsGroup.PhoneEffects,
+                    checked = libPebbleConfig.notificationConfig.answerCallsFromWatchOnSpeaker,
+                    onCheckChanged = {
+                        libPebble.updateConfig(
+                            libPebbleConfig.copy(
+                                notificationConfig = libPebbleConfig.notificationConfig.copy(
+                                    answerCallsFromWatchOnSpeaker = it
+                                )
+                            )
+                        )
+                    },
+                    show = { pebbleFeatures.supportsNotificationHints() },
+                ),
                 SettingsItem(
                     title = "Vibration Pattern",
                     topLevelType = TopLevelType.Phone,
