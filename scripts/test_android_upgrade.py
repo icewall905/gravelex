@@ -98,6 +98,22 @@ class AndroidUpgradeTest(unittest.TestCase):
                 for table in ('AppDataUsage', 'PluginActionLog'):
                     self.assertEqual(0, connection.execute(f'SELECT count(*) FROM {table}').fetchone()[0])
 
+    def test_calendar_icon_upgrade_preserves_calendar_settings(self):
+        with create_database(54) as upgraded, create_database(55) as fresh:
+            upgraded.execute(
+                """INSERT INTO CalendarEntity
+                    (platformId, name, ownerName, ownerId, color, enabled, syncEvents, visible, writable)
+                    VALUES ('8', 'Personal', 'Owner', 'owner', 123, 0, 0, 1, 0)""",
+            )
+            calendar = upgraded.execute('SELECT * FROM CalendarEntity').fetchone()
+            upgrade(upgraded, migration='Database_AutoMigration_54_55_Impl.kt')
+            self.assertEqual((*calendar, None), upgraded.execute('SELECT * FROM CalendarEntity').fetchone())
+            tables = lambda c: {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertEqual(tables(fresh), tables(upgraded))
+            for table in tables(fresh):
+                columns = lambda c: {r[1]: r[2:] for r in c.execute(f'PRAGMA table_info("{table}")')}
+                self.assertEqual(columns(fresh), columns(upgraded), table)
+
     def test_core_metadata_upgrade_matches_fresh_schema(self):
         schemas = ROOT / 'util/schema/coredevices.database.CoreDatabase'
         with create_database(9, schemas) as upgraded, create_database(11, schemas) as fresh:
