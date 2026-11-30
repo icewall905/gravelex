@@ -9,6 +9,8 @@ import io.rebble.libpebblecommon.database.entity.buildTimelineReminder
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
 import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
+import io.rebble.libpebblecommon.util.legibleTextColor
+import io.rebble.libpebblecommon.util.toPebbleColor
 import io.rebble.libpebblecommon.util.trimWithEllipsis
 import kotlinx.datetime.DayOfWeek
 import kotlin.time.Instant
@@ -124,6 +126,7 @@ private object DefaultTitles {
 fun CalendarEvent.toTimelinePin(
     calendar: CalendarEntity,
     supportsRsvpActions: Boolean,
+    useCalendarColor: Boolean = false,
 ): TimelinePin = buildTimelinePin(
     parentId = CALENDAR_APP_UUID,
     timestamp = startTime,
@@ -176,6 +179,11 @@ fun CalendarEvent.toTimelinePin(
         paragraphs.add(calendar.name)
 
         tinyIcon { TimelineIcon.fromCode(calendar.iconCode) ?: TimelineIcon.TimelineCalendar }
+        if (useCalendarColor && (calendar.color ushr 24) != 0) {
+            val color = calendar.color.toPebbleColor()
+            backgroundColor { color }
+            primaryColor { color.legibleTextColor() }
+        }
         title { title }
         if (!location.isNullOrBlank()) {
             location { location }

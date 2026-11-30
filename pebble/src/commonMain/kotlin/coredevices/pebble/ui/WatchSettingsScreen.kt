@@ -1798,6 +1798,23 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     )
                 },
                 basicSettingsToggleItem(
+                    title = "Calendar Pin Colors",
+                    description = "Use each calendar’s color for its timeline pins",
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Calendar,
+                    checked = libPebbleConfig.watchConfig.calendarPinColors,
+                    onCheckChanged = {
+                        libPebble.updateConfig(
+                            libPebbleConfig.copy(
+                                watchConfig = libPebbleConfig.watchConfig.copy(
+                                    calendarPinColors = it
+                                )
+                            )
+                        )
+                    },
+                    show = { libPebbleConfig.watchConfig.calendarPins },
+                ),
+                basicSettingsToggleItem(
                     id = EnableHealthTracking,
                     title = "Enable Health Tracking",
                     topLevelType = TopLevelType.Phone,
