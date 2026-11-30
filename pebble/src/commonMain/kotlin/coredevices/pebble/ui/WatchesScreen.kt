@@ -214,6 +214,7 @@ import org.koin.compose.koinInject
 import org.koin.dsl.module
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
 expect fun scanPermission(): Permission?
@@ -703,6 +704,12 @@ private fun DiscoveredWatchesDialog(
     onScanAgain: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var showResults by remember { mutableStateOf(false) }
+    LaunchedEffect(scanning) {
+        if (scanning) showResults = false
+        delay(300.milliseconds)
+        showResults = true
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Watch") },
@@ -718,25 +725,35 @@ private fun DiscoveredWatchesDialog(
                 } else if (watches.isEmpty()) {
                     Text("No watches found", modifier = Modifier.padding(vertical = 16.dp))
                 }
-                LazyColumn {
-                    items(watches, key = { DeviceListEntry.Watch(it).key }) { watch ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = connectEnabled) { onConnect(watch) }
-                                .padding(vertical = 12.dp),
-                        ) {
-                            WatchColorIndicator(watch.color())
-                            Spacer(Modifier.width(16.dp))
-                            Column {
-                                Text(watch.displayName(), style = MaterialTheme.typography.bodyLarge)
-                                watch.color()?.let {
-                                    Text(
-                                        it.uiDescription,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                if (showResults && watches.isNotEmpty()) {
+                    Text(
+                        if (watches.size == 1) "Watch found. Tap it to connect:" else "Watches found. Tap one to connect:",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(watches, key = { DeviceListEntry.Watch(it).key }) { watch ->
+                            Card(
+                                onClick = { onConnect(watch) },
+                                enabled = connectEnabled,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(16.dp),
+                                ) {
+                                    WatchColorIndicator(watch.color())
+                                    Spacer(Modifier.width(16.dp))
+                                    Column {
+                                        Text(watch.displayName(), style = MaterialTheme.typography.bodyLarge)
+                                        watch.color()?.let {
+                                            Text(
+                                                it.uiDescription,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
