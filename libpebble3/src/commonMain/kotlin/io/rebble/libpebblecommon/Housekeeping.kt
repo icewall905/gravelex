@@ -51,6 +51,10 @@ class Housekeeping(
         if (deletedHealthRecords > 0 || deletedOverlayRecords > 0) {
             println("Housekeeping: Deleted $deletedHealthRecords health records and $deletedOverlayRecords overlay records older than 90 days")
         }
+        val deletedFutureHealthRecords = healthDao.deleteHealthDataAfter((clock.now() + 1.days).epochSeconds)
+        if (deletedFutureHealthRecords > 0) {
+            println("Housekeeping: Deleted $deletedFutureHealthRecords future-dated health records")
+        }
     }
 }
 
