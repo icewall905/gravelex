@@ -1,0 +1,1 @@
+Deduplicates firmware update notices, reports current UV, keeps permission notices visible briefly, improves network usage counts, and preserves plugin refresh requests.
