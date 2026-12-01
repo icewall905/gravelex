@@ -57,7 +57,6 @@ import kotlinx.io.Buffer
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.writeString
 import kotlinx.serialization.json.Json
 import org.koin.compose.koinInject
 import rememberOpenDocumentLauncher
@@ -232,7 +231,7 @@ class ExperimentalDevices(
                     DocumentAttachment(
                         fileName = "recording$suffix.wav",
                         mimeType = "audio/wav",
-                        source = SystemFileSystem.source(path).buffered(),
+                        source = { SystemFileSystem.source(path).buffered() },
                         size = path.size(),
                     )
                 )
@@ -272,7 +271,7 @@ class ExperimentalDevices(
                             DocumentAttachment(
                                 fileName = "recording-${recording.id}-$fileName$suffix.wav",
                                 mimeType = "audio/wav",
-                                source = SystemFileSystem.source(path).buffered(),
+                                source = { SystemFileSystem.source(path).buffered() },
                                 size = path.size(),
                             )
                         )
@@ -286,14 +285,13 @@ class ExperimentalDevices(
             RecentRecordingExport(recording, entries, messages)
         }
 
-        val json = Json.encodeToString(exports)
-        val buffer = Buffer().apply { writeString(json) }
+        val jsonBytes = Json.encodeToString(exports).encodeToByteArray()
         attachments.add(
             DocumentAttachment(
                 fileName = "recent_recordings.json",
                 mimeType = "application/json",
-                source = buffer,
-                size = buffer.size,
+                source = { Buffer().apply { write(jsonBytes) } },
+                size = jsonBytes.size.toLong(),
             )
         )
         attachments

@@ -100,7 +100,7 @@ fun ContactDeveloperScreen(
         val prepared = mutableListOf<ContactAttachment>()
         for (doc in capped) {
             val bytes = try {
-                doc.source.use { it.readByteArray() }
+                doc.source().use { it.readByteArray() }
             } catch (e: Exception) {
                 logger.w(e) { "Failed to read picked attachment: ${doc.fileName}" }
                 error = "Could not read \"${doc.fileName}\"."
