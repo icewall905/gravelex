@@ -260,6 +260,12 @@ class Locker(
         }.await()
     }
 
+    override suspend fun setAppHiddenInLauncher(id: Uuid, hidden: Boolean) {
+        val entry = lockerEntryDao.getEntry(id) ?: return
+        if (entry.systemApp || entry.hiddenInLauncher == hidden) return
+        lockerEntryDao.insertOrReplaceAndOrder(entry.copy(hiddenInLauncher = hidden), config.value.lockerSyncLimitV2)
+    }
+
     override suspend fun waitUntilAppSyncedToWatch(id: Uuid, identifier: PebbleIdentifier, timeout: Duration): Boolean {
         logger.v { "waitUntilAppSyncedToWatch $id" }
         try {
@@ -477,6 +483,7 @@ class Locker(
                     active = existing.active,
                     grantedPermissions = existing.grantedPermissions,
                     watchPermissions = existing.watchPermissions,
+                    hiddenInLauncher = existing.hiddenInLauncher,
                 ).let { if (new.manifestVersion == null) it.withAppInfoOf(existing) else it }
                 if (newWithExistingLocalProps != existing && !existing.sideloaded) {
                     newWithExistingLocalProps
@@ -552,8 +559,12 @@ class Locker(
             else -> AppType.Watchapp
         }
         val lockerEntry = pbwApp.toLockerEntry(clock.now(), orderIndexForInsert(type)).let { new ->
+            val existing = lockerEntryDao.getEntry(new.id)
             // A permissions-only change doesn't make the watch reload the binary
-            new.copy(watchPermissions = lockerEntryDao.getEntry(new.id)?.watchPermissions ?: 0)
+            new.copy(
+                watchPermissions = existing?.watchPermissions ?: 0,
+                hiddenInLauncher = existing?.hiddenInLauncher ?: false,
+            )
         }
         lockerPBWCache.deleteApp(lockerEntry.id)  // Clear old version(s) if re-sideloading
         pbwApp.source().buffered().use {
@@ -795,6 +806,7 @@ fun LockerEntry.wrap(config: WatchConfigFlow): LockerWrapper? {
         sideloaded = sideloaded,
         configurable = configurable,
         sync = orderIndex < config.value.lockerSyncLimitV2,
+        hiddenInLauncher = hiddenInLauncher,
         hasPlugin = hasLoadablePlugin(),
     )
 }

@@ -50,6 +50,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -748,6 +749,27 @@ fun LockerAppScreen(topBarParams: TopBarParams, uuid: Uuid?, navBarNav: NavBarNa
                             value = description,
                             multiRow = true,
                         )
+                    }
+                    if (entry.type == AppType.Watchapp && entry.commonAppType is CommonAppType.Locker) {
+                        val onWatch = entry.commonAppType.sync
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+                        ) {
+                            Text(
+                                text = "Show in watch launcher",
+                                modifier = Modifier.weight(1f),
+                                color = if (onWatch) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Switch(
+                                checked = !entry.commonAppType.hiddenInLauncher,
+                                enabled = onWatch,
+                                onCheckedChange = { show ->
+                                    scope.launch { libPebble.setAppHiddenInLauncher(entry.uuid, !show) }
+                                },
+                            )
+                        }
                     }
 
                     PropertyRow(

@@ -106,7 +106,7 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         AppDataUsageEntity::class,
         PluginActionLogEntity::class,
     ],
-    version = 55,
+    version = 56,
     autoMigrations = [
         AutoMigration(from = 10, to = 11),
         AutoMigration(from = 11, to = 12),
@@ -150,6 +150,7 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         AutoMigration(from = 51, to = 52, spec = AutoMigration52::class),
         AutoMigration(from = 52, to = 54, spec = AutoMigration54::class),
         AutoMigration(from = 54, to = 55),
+        AutoMigration(from = 55, to = 56),
     ],
     exportSchema = true,
 )

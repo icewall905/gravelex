@@ -241,6 +241,9 @@ class FakeLibPebble : LibPebble {
 
     }
 
+    override suspend fun setAppHiddenInLauncher(id: Uuid, hidden: Boolean) {
+    }
+
     override suspend fun waitUntilAppSyncedToWatch(
         id: Uuid,
         identifier: PebbleIdentifier,

@@ -477,6 +477,8 @@ interface LockerApi {
     /** A text file from an installed app's pbw, or null if the app or file is missing. */
     suspend fun getAppFile(uuid: Uuid, name: String): String?
     suspend fun setAppOrder(id: Uuid, order: Int)
+    /** Hides a locker app from the watch's launcher; it stays installed and launchable from the phone. */
+    suspend fun setAppHiddenInLauncher(id: Uuid, hidden: Boolean)
     suspend fun waitUntilAppSyncedToWatch(id: Uuid, identifier: PebbleIdentifier, timeout: Duration): Boolean
     /** Also erases everything the app stored, on this phone and on connected watches. */
     suspend fun removeApp(id: Uuid): Boolean
