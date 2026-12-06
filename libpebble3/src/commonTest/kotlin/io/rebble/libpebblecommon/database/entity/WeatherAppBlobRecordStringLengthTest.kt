@@ -50,6 +50,11 @@ internal class WeatherAppBlobRecordStringLengthTest {
             tomorrowHourlyCount = 0u,
             tomorrowHourlyWeatherType = UByteArray(24) { WeatherType.Unknown.code.toUByte() },
             tomorrowHourlyTemp = ByteArray(24),
+            minorVersion = WEATHER_DB_MINOR_VERSION,
+            todayHourlyPrecipProbability = UByteArray(24),
+            tomorrowHourlyPrecipProbability = UByteArray(24),
+            todayHourlyPrecipMmX10 = UByteArray(24),
+            tomorrowHourlyPrecipMmX10 = UByteArray(24),
             locationName = locationName,
             forecastShort = forecastShort,
         )
