@@ -4,6 +4,7 @@ import coredevices.database.AppstoreCollectionDao
 import coredevices.database.AppstoreSourceDao
 import coredevices.pebble.services.PebbleWebServices
 import coredevices.pebble.ui.AppstoreSettingsScreenViewModel
+import io.rebble.libpebblecommon.locker.AppType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -30,17 +31,19 @@ class StoreRefreshTest {
 
     @Test
     fun theRefreshAsksOnlyForStoresThatAreOn() = runTest(dispatcher) {
-        val enabledOnly = mutableListOf<Any?>()
+        val requestedTypes = mutableListOf<AppType>()
         val web = proxy<PebbleWebServices> { name, args ->
             check(name == "fetchAppStoreHome") { "$name is not used here" }
-            enabledOnly += args[2]
+            assertEquals(true, args[2], "Refresh must request enabled stores only")
+            assertEquals(false, args[3], "Refresh must bypass the cache")
+            requestedTypes += args[0] as AppType
             emptyList<Any>()
         }
         val sources = proxy<AppstoreSourceDao> { name, _ -> check(name == "getAllSources"); flowOf(emptyList<Any>()) }
         val collections = proxy<AppstoreCollectionDao> { name, _ -> check(name == "getAllCollectionsFlow"); flowOf(emptyList<Any>()) }
         AppstoreSettingsScreenViewModel(sources, collections, web).updateCollections()
         advanceUntilIdle()
-        assertEquals(listOf<Any?>(true, true), enabledOnly)
+        assertEquals(AppType.entries.toList(), requestedTypes)
     }
 
     private inline fun <reified T : Any> proxy(crossinline answer: (String, Array<Any?>) -> Any): T =
