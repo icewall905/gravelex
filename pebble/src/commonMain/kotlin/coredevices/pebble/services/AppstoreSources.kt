@@ -54,9 +54,7 @@ class AppstoreSourceInitializer(
                 appstoreSourceDao.deleteSourceById(source.id)
             }
             INITIAL_APPSTORE_SOURCES.forEach { source ->
-                appstoreSourceDao.insertSource(
-                    if (source.isRebbleFeed()) source.copy(enabled = pebbleAccount.isLoggedIn()) else source
-                )
+                appstoreSourceDao.insertSource(source)
             }
             appstoreCache.clearCache()
         } else {
