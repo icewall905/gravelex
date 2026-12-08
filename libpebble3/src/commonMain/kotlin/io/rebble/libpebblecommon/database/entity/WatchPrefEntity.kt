@@ -540,6 +540,11 @@ enum class TimelinePeekFaceMode(override val code: UByte, override val displayNa
     SquishUp(1u, "Squish Up"),
 }
 
+internal enum class ActivityInsightsStyle(override val code: UByte, override val displayName: String) : WatchPrefEnum {
+    Standard(0u, "Standard"),
+    Playful(1u, "Playful"),
+}
+
 enum class EnumWatchPref(
     override val id: String,
     override val displayName: String,
@@ -698,6 +703,12 @@ enum class EnumWatchPref(
         defaultValue = TimelinePeekFaceMode.Overlay,
         options = TimelinePeekFaceMode.entries,
     ),
+    InsightsStyle(
+        id = "activityInsightsStyle",
+        displayName = "Insights Style",
+        defaultValue = ActivityInsightsStyle.Standard,
+        options = ActivityInsightsStyle.entries,
+    ),
     ;
 
     override val type = WatchPrefType.TypeUInt8
@@ -772,6 +783,15 @@ enum class NumberWatchPref(
         id = "lightColorSunsetMinute",
         displayName = "Sunset Time",
         defaultValue = 18L * 60,
+        type = WatchPrefType.TypeUInt16,
+        min = 0,
+        max = 1439,
+        unit = "",
+    ),
+    ActivitySummaryMinute(
+        id = "activitySummaryMinute",
+        displayName = "Daily Activity Summary Time",
+        defaultValue = 20L * 60 + 30,
         type = WatchPrefType.TypeUInt16,
         min = 0,
         max = 1439,

@@ -30,8 +30,10 @@ import coredevices.util.CoreConfigHolder
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import io.rebble.libpebblecommon.SystemAppIDs.SYSTEM_SHORTCUTS
+import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.database.dao.WatchPreference
+import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import io.rebble.libpebblecommon.database.entity.BacklightPresetMode
 import io.rebble.libpebblecommon.database.entity.BoolWatchPref
 import io.rebble.libpebblecommon.database.entity.ColorWatchPref
@@ -101,6 +103,8 @@ internal fun List<WatchPreference<*>>.groupQuietTimeScheduleHours(): List<WatchP
     }
 }
 
+private val HEALTH_PREFS = setOf<WatchPref<*>>(EnumWatchPref.InsightsStyle, NumberWatchPref.ActivitySummaryMinute)
+
 @Composable
 fun watchPrefs(): List<SettingsItem> {
     val libPebble = rememberLibPebble()
@@ -109,9 +113,16 @@ fun watchPrefs(): List<SettingsItem> {
     val coreConfig by coreConfigHolder.config.collectAsState()
     val weatherFetcher = koinInject<WeatherFetcher>()
     val quickLaunchOptions = quickLaunchOptions(libPebble)
-    val mapped = remember(settings, quickLaunchOptions, coreConfig) {
+    val healthSettings by libPebble.healthSettings.collectAsState(null)
+    val watches by libPebble.watches.collectAsState()
+    val libConfig by libPebble.config.collectAsState()
+    val showHealthPrefs = healthSettings?.trackingEnabled == true && watches.any {
+        it is KnownPebbleDevice && watchReceivesWatchPrefs(it.capabilities, libConfig)
+    }
+    val mapped = remember(settings, quickLaunchOptions, coreConfig, showHealthPrefs) {
         settings.inLayoutOrder()
             .hidePresetManagedBacklightPrefs()
+            .filter { showHealthPrefs || it.pref !in HEALTH_PREFS }
             .groupQuietTimeScheduleHours()
             .hideUnusedBacklightColorPrefs(!backlightTimeControls(coreConfig).pickers)
             .flatMap { item ->
@@ -240,6 +251,9 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
     PrefLayout(BoolWatchPref.MusicShowProgressBar, Section.Music),
     PrefLayout(BoolWatchPref.MusicShowAlbumArt, Section.Music),
 
+    PrefLayout(EnumWatchPref.InsightsStyle, Section.Health, SettingsGroup.Insights),
+    PrefLayout(NumberWatchPref.ActivitySummaryMinute, Section.Health, SettingsGroup.Insights),
+
     PrefLayout(BoolWatchPref.StandbyMode, Section.Other),
 )
 
@@ -257,7 +271,8 @@ internal fun List<WatchPreference<*>>.inLayoutOrder(): List<WatchPreference<*>> 
 
 fun WatchPref<*>.topLevelType(): TopLevelType = when (this) {
     // Weather is configured on the phone, even though the unit it sets is a watch pref.
-    EnumWatchPref.WindSpeed, EnumWatchPref.Temperature -> TopLevelType.Phone
+    EnumWatchPref.WindSpeed, EnumWatchPref.Temperature, EnumWatchPref.InsightsStyle,
+    NumberWatchPref.ActivitySummaryMinute -> TopLevelType.Phone
     else -> TopLevelType.Watch
 }
 
@@ -287,7 +302,13 @@ private fun numberPref(
                 steps = NOTIFICATION_TIMEOUT_STEP_COUNT,
             )
         }
-        NumberWatchPref.BacklightColorSunriseMinute, NumberWatchPref.BacklightColorSunsetMinute -> timeOfDayPref(item, libPebble, coreConfigHolder)
+        NumberWatchPref.BacklightColorSunriseMinute, NumberWatchPref.BacklightColorSunsetMinute ->
+            timeOfDayPref(item) {
+                coreConfigHolder.setBacklightTimeByHand()
+                libPebble.setWatchPref(item.copy(value = it))
+            }
+        NumberWatchPref.ActivitySummaryMinute ->
+            timeOfDayPref(item) { libPebble.setWatchPref(item.copy(value = it)) }
         else -> basicSettingsNumberItem(
             id = pref.id,
             title = pref.settingsTitle(),
@@ -556,8 +577,7 @@ private fun autoSunTimesItem(coreConfigHolder: CoreConfigHolder, weatherFetcher:
 
 private fun timeOfDayPref(
     item: WatchPreference<Long>,
-    libPebble: LibPebble,
-    coreConfigHolder: CoreConfigHolder,
+    onChange: (Long) -> Unit,
 ): SettingsItem {
     val pref = item.pref
     return SettingsItem(
@@ -567,10 +587,7 @@ private fun timeOfDayPref(
         section = pref.section(),
         group = pref.settingsGroup(),
         item = {
-            SelectTimeOfDay(pref.settingsTitle(), item.valueOrDefault()) {
-                coreConfigHolder.setBacklightTimeByHand()
-                libPebble.setWatchPref(item.copy(value = it))
-            }
+            SelectTimeOfDay(pref.settingsTitle(), item.valueOrDefault(), onChange)
         },
         isDebugSetting = pref.isDebugSetting,
     )
