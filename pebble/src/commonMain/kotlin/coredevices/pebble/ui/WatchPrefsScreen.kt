@@ -36,6 +36,7 @@ import io.rebble.libpebblecommon.database.dao.WatchPreference
 import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import io.rebble.libpebblecommon.database.entity.BacklightPresetMode
 import io.rebble.libpebblecommon.database.entity.BoolWatchPref
+import io.rebble.libpebblecommon.database.entity.DarkModeSetting
 import io.rebble.libpebblecommon.database.entity.ColorWatchPref
 import io.rebble.libpebblecommon.database.entity.EnumWatchPref
 import io.rebble.libpebblecommon.database.entity.NumberWatchPref
@@ -90,17 +91,26 @@ internal fun List<WatchPreference<*>>.hideUnusedBacklightColorPrefs(autoSunTimes
 }
 
 private val SCHEDULE_HOURS = mapOf<WatchPref<*>, WatchPref<*>>(
+    EnumWatchPref.DarkMode to ScheduleWatchPref.DarkModeSchedule,
     BoolWatchPref.QuietTimeWeekdayScheduleEnabled to ScheduleWatchPref.QuietTimeWeekdaySchedule,
     BoolWatchPref.QuietTimeWeekendScheduleEnabled to ScheduleWatchPref.QuietTimeWeekendSchedule,
 )
 
-/** Schedule hours sit directly under the toggle they belong to, and only while it is on. */
-internal fun List<WatchPreference<*>>.groupQuietTimeScheduleHours(): List<WatchPreference<*>> {
+/** Show each schedule under its active control. */
+internal fun List<WatchPreference<*>>.groupWatchPreferenceSchedules(): List<WatchPreference<*>> {
     val hours = filter { it.pref is ScheduleWatchPref }
     return filterNot { it.pref is ScheduleWatchPref }.flatMap { item ->
-        val pref = SCHEDULE_HOURS[item.pref]?.takeIf { item.valueOrDefault() == true }
+        val pref = SCHEDULE_HOURS[item.pref]?.takeIf {
+            val value = item.valueOrDefault()
+            value == true || value == DarkModeSetting.Scheduled
+        }
         listOfNotNull(item, hours.firstOrNull { it.pref == pref })
     }
+}
+
+internal fun List<WatchPreference<*>>.hideTouchNavigationWhenTouchOff(): List<WatchPreference<*>> {
+    val touch = firstOrNull { it.pref == BoolWatchPref.TouchEnabled }?.valueOrDefault()
+    return if (touch == false) filterNot { it.pref == BoolWatchPref.TouchNavigationMenu } else this
 }
 
 private val HEALTH_PREFS = setOf<WatchPref<*>>(EnumWatchPref.InsightsStyle, NumberWatchPref.ActivitySummaryMinute)
@@ -123,7 +133,8 @@ fun watchPrefs(): List<SettingsItem> {
         settings.inLayoutOrder()
             .hidePresetManagedBacklightPrefs()
             .filter { showHealthPrefs || it.pref !in HEALTH_PREFS }
-            .groupQuietTimeScheduleHours()
+            .hideTouchNavigationWhenTouchOff()
+            .groupWatchPreferenceSchedules()
             .hideUnusedBacklightColorPrefs(!backlightTimeControls(coreConfig).pickers)
             .flatMap { item ->
                 val setting = when (val pref = item.pref) {
@@ -210,14 +221,20 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
     PrefLayout(BoolWatchPref.MenuScrollWrapAround, Section.Display, SettingsGroup.MenuScrolling, "Wrap Around"),
     PrefLayout(EnumWatchPref.MenuScrollVibe, Section.Display, SettingsGroup.MenuScrolling, "Vibration"),
     PrefLayout(BoolWatchPref.LeftHandedMode, Section.Display),
+    PrefLayout(BoolWatchPref.TouchEnabled, Section.Display, SettingsGroup.Touch, "Enable"),
+    PrefLayout(BoolWatchPref.TouchNavigationMenu, Section.Display, SettingsGroup.Touch, "Navigation"),
+    PrefLayout(EnumWatchPref.LegacyAppDisplay, Section.Display),
+    PrefLayout(EnumWatchPref.DarkMode, Section.Themes),
+    PrefLayout(ScheduleWatchPref.DarkModeSchedule, Section.Themes, title = "Schedule"),
+    PrefLayout(ColorWatchPref.ThemeHighlightColor, Section.Themes),
 
     PrefLayout(EnumWatchPref.Temperature, Section.Weather),
     PrefLayout(EnumWatchPref.WindSpeed, Section.Weather),
 
-    PrefLayout(EnumWatchPref.LegacyVibeIntensity, Section.Notifications, SettingsGroup.Vibration, "System Intensity"),
-    PrefLayout(EnumWatchPref.VibeScoreNotifications, Section.Notifications, SettingsGroup.Vibration, "Notifications"),
-    PrefLayout(EnumWatchPref.VibeScoreCalls, Section.Notifications, SettingsGroup.Vibration, "Incoming Calls"),
-    PrefLayout(EnumWatchPref.VibeScoreAlarms, Section.Notifications, SettingsGroup.Vibration, "Alarms"),
+    PrefLayout(EnumWatchPref.LegacyVibeIntensity, Section.Vibrations, SettingsGroup.Vibration, "System Intensity"),
+    PrefLayout(EnumWatchPref.VibeScoreNotifications, Section.Vibrations, SettingsGroup.Vibration, "Notifications"),
+    PrefLayout(EnumWatchPref.VibeScoreCalls, Section.Vibrations, SettingsGroup.Vibration, "Incoming Calls"),
+    PrefLayout(EnumWatchPref.VibeScoreAlarms, Section.Vibrations, SettingsGroup.Vibration, "Alarms"),
     PrefLayout(BoolWatchPref.NotificationVibeDelay, Section.Notifications, SettingsGroup.Vibration, "Delay Until Notification Is Visible"),
     PrefLayout(BoolWatchPref.NotificationBacklight, Section.Notifications),
     PrefLayout(BoolWatchPref.RespectPhoneSilence, Section.Notifications),
@@ -226,6 +243,13 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
     PrefLayout(EnumWatchPref.NotificationFilter, Section.Notifications),
     PrefLayout(NumberWatchPref.NotificationTimeoutMs, Section.Notifications),
     PrefLayout(BoolWatchPref.AlternativeNotificationStyle, Section.Notifications),
+    PrefLayout(EnumWatchPref.NotificationGrouping, Section.Notifications),
+    PrefLayout(EnumWatchPref.NotificationStatusBar, Section.Notifications),
+
+    PrefLayout(EnumWatchPref.VibeScoreHourly, Section.Vibrations, SettingsGroup.Vibration, "Hourly Notice"),
+    PrefLayout(EnumWatchPref.VibeScoreOnDisconnect, Section.Vibrations, SettingsGroup.Vibration, "On Disconnect"),
+    PrefLayout(BoolWatchPref.SpeakerMuted, Section.Vibrations),
+    PrefLayout(NumberWatchPref.SpeakerVolume, Section.Vibrations),
 
     PrefLayout(BoolWatchPref.TimezoneSourceIsManual, Section.Time),
     PrefLayout(BoolWatchPref.Clock24h, Section.Time),
@@ -244,6 +268,7 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
     PrefLayout(BoolWatchPref.QuietTimeTouchBacklight, Section.QuietTime),
     PrefLayout(BoolWatchPref.QuietTimeNotificationBacklight, Section.QuietTime),
     PrefLayout(BoolWatchPref.QuietTimeAutoDismiss, Section.QuietTime),
+    PrefLayout(BoolWatchPref.QuietTimeMuteSpeaker, Section.QuietTime),
     PrefLayout(EnumWatchPref.QuietTimeInterruptions, Section.QuietTime),
     PrefLayout(EnumWatchPref.QuietTimeShowNotifications, Section.QuietTime),
 

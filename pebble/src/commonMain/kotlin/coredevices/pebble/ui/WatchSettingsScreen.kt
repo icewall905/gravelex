@@ -50,6 +50,8 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.DoNotDisturb
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -266,6 +268,8 @@ enum class Section(val title: String, val icon: ImageVector) {
     AI("AI", Icons.Default.AutoAwesome), // Gravel
     Speech("Speech Recognition", Icons.Default.Mic), // Gravel: opened from AI, see parent()
     Display("Display", Icons.Default.DarkMode), // watch only
+    Themes("Themes", Icons.Default.ColorLens), // watch only
+    Vibrations("Vibrations", Icons.Default.Vibration), // watch only
     Weather("Weather", Icons.Default.Cloud),
     Notifications("Notifications", Icons.Default.Notifications),
     Time("Time", Icons.Default.Schedule), // watch only
@@ -368,6 +372,7 @@ enum class SettingsGroup(val title: String) {
     BacklightAmbient("Ambient Light Sensor"),
     Backlight("Backlight"),
     Vibration("Vibration"),
+    Touch("Touch"),
     QuickView("Quick View"),
     HeartRate("Heart Rate"),
     Insights("Insights"),

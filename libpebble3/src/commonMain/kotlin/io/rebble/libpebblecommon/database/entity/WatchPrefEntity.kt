@@ -289,6 +289,10 @@ enum class BoolWatchPref(
     MusicShowVolumeControls("musicShowVolumeControls", "Show Volume Controls", true),
     MusicShowProgressBar("musicShowProgressBar", "Show Progress Bar", true),
     MusicShowAlbumArt("musicShowAlbumArt", "Show Album Art", false),
+    TouchEnabled("touchEnabled", "Touch", true),
+    TouchNavigationMenu("touchNavMenuEnabled", "Touch Navigation", true),
+    SpeakerMuted("speakerMuted", "Mute Speaker", false),
+    QuietTimeMuteSpeaker("dndMuteSpeaker", "Quiet Time - Mute Speaker", false),
     ;
 
     override val type = WatchPrefType.TypeBoolean
@@ -346,6 +350,11 @@ enum class ScheduleWatchPref(
         "dndWeekendSchedule",
         "Quiet Time - Weekend Hours",
         QuietTimeSchedule(0, 0, 6, 0),
+    ),
+    DarkModeSchedule(
+        "darkModeSchedule",
+        "Dark Mode - Schedule",
+        QuietTimeSchedule(19, 0, 7, 0),
     ),
     ;
 
@@ -545,6 +554,47 @@ internal enum class ActivityInsightsStyle(override val code: UByte, override val
     Playful(1u, "Playful"),
 }
 
+public enum class DarkModeSetting(override val code: UByte, override val displayName: String) : WatchPrefEnum {
+    Off(0u, "Off"),
+    On(1u, "On"),
+    Scheduled(2u, "Schedule"),
+}
+
+internal enum class LegacyAppRenderMode(override val code: UByte, override val displayName: String) : WatchPrefEnum {
+    Centered(0u, "Centered"),
+    ScaledNearest(1u, "Scaled (Nearest)"),
+    ScaledBilinear(2u, "Scaled (Bilinear)"),
+}
+
+internal enum class NotificationGroupingRange(override val code: UByte, override val displayName: String) : WatchPrefEnum {
+    Never(0u, "Never"),
+    OneDay(1u, "1 Day"),
+    OneWeek(2u, "1 Week"),
+    All(3u, "All"),
+}
+
+internal enum class NotificationStatusBarStyle(override val code: UByte, override val displayName: String) : WatchPrefEnum {
+    Default(0u, "Default"),
+    Bold(1u, "Bold"),
+    BigBold(2u, "Big & Bold"),
+}
+
+private val HOURLY_DISCONNECT_VIBE_SCORES = listOf(
+    VibeScore.Disabled,
+    VibeScore.StandardShortPulseLow,
+    VibeScore.StandardShortPulseHigh,
+    VibeScore.Pulse,
+    VibeScore.NudgeNudge,
+    VibeScore.Jackhammer,
+    VibeScore.Mario,
+    VibeScore.DoublePulseMedium,
+    VibeScore.PebbleMorse,
+    VibeScore.Heartbeat,
+    VibeScore.DoubleTap,
+    VibeScore.Wave,
+    VibeScore.Imperial,
+)
+
 enum class EnumWatchPref(
     override val id: String,
     override val displayName: String,
@@ -709,6 +759,36 @@ enum class EnumWatchPref(
         defaultValue = ActivityInsightsStyle.Standard,
         options = ActivityInsightsStyle.entries,
     ),
+    VibeScoreHourly(
+        "vibeScoreHourly", "Vibration - Hourly Notice", VibeScore.Disabled, HOURLY_DISCONNECT_VIBE_SCORES,
+    ),
+    VibeScoreOnDisconnect(
+        "vibeScoreOnDisconnect", "Vibration - On Disconnect", VibeScore.Disabled, HOURLY_DISCONNECT_VIBE_SCORES,
+    ),
+    DarkMode(
+        id = "darkMode",
+        displayName = "Dark Mode",
+        defaultValue = DarkModeSetting.Off,
+        options = DarkModeSetting.entries,
+    ),
+    LegacyAppDisplay(
+        id = "legacyAppRenderMode",
+        displayName = "Legacy App Display",
+        defaultValue = LegacyAppRenderMode.ScaledNearest,
+        options = LegacyAppRenderMode.entries,
+    ),
+    NotificationGrouping(
+        id = "notifGroupingRange",
+        displayName = "Group by Sender",
+        defaultValue = NotificationGroupingRange.Never,
+        options = NotificationGroupingRange.entries,
+    ),
+    NotificationStatusBar(
+        id = "notifStatusBarStyle",
+        displayName = "Notification Status Bar",
+        defaultValue = NotificationStatusBarStyle.Default,
+        options = NotificationStatusBarStyle.entries,
+    ),
     ;
 
     override val type = WatchPrefType.TypeUInt8
@@ -796,6 +876,15 @@ enum class NumberWatchPref(
         min = 0,
         max = 1439,
         unit = "",
+    ),
+    SpeakerVolume(
+        id = "speakerVolume",
+        displayName = "Speaker Volume",
+        defaultValue = 100,
+        type = WatchPrefType.TypeUInt8,
+        min = 0,
+        max = 100,
+        unit = "%",
     ),
     ;
 
@@ -898,6 +987,23 @@ enum class ColorWatchPref(
 //            TimelineColor.BrilliantRose,
 //        ),
 //    ),
+    ThemeHighlightColor(
+        "themeHighlightColor",
+        "Accent Color",
+        TimelineColor.VividCerulean,
+        availableColors = listOf(
+            TimelineColor.SunsetOrange,
+            TimelineColor.ChromeYellow,
+            TimelineColor.Yellow,
+            TimelineColor.Green,
+            TimelineColor.Cyan,
+            TimelineColor.VividCerulean,
+            TimelineColor.BabyBlueEyes,
+            TimelineColor.LavenderIndigo,
+            TimelineColor.ShockingPink,
+            TimelineColor.BrilliantRose,
+        ),
+    ),
     ;
 
     override val type = WatchPrefType.TypeColor
