@@ -1,0 +1,1 @@
+Removes Rebble sign-in and cloud dictation, adds opt-in for the Rebble store, and improves calendar pins, watch settings, pairing, notifications, and call controls.
