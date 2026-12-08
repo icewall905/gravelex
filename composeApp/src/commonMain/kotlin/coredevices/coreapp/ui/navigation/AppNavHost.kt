@@ -19,6 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.toRoute
 import co.touchlab.kermit.Logger
+import com.anopticlabs.gravel.app.routeForLog
 import coredevices.ring.ui.navigation.RingRoute
 import coredevices.coreapp.ui.SpeechModelDownloadDialog
 import coredevices.coreapp.ui.screens.BugReportScreen
@@ -54,7 +55,7 @@ fun AppNavHost(navController: NavHostController, startDestination: Any) {
                 // Now that we know the graph is set up, start collecting deep links
                 scope.launch {
                     deepLinks.navigateToDeepLink.collect { route ->
-                        logger.d { "navigateToDeepLink $route" }
+                        logger.d { "navigateToDeepLink ${routeForLog(route)}" }
                         try {
                             if (route is NavUri) {
                                 navController.navigate(route)
@@ -62,7 +63,10 @@ fun AppNavHost(navController: NavHostController, startDestination: Any) {
                                 navController.navigate(route)
                             }
                         } catch (e: IllegalArgumentException) {
-                            logger.w(e) { "Failed to navigate to $route" }
+                            // Gravel: for a link, the exception's message repeats the whole link (navigation-runtime 2.9.7
+                            // NavControllerImpl.navigate; navigation-common 2.9.7 NavDeepLinkRequest.toString).
+                            if (route is NavUri) logger.w { "Failed to navigate to ${routeForLog(route)}" }
+                            else logger.w(e) { "Failed to navigate to $route" }
                         }
                         deepLinks.clearPendingDeepLink()
                     }

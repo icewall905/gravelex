@@ -14,6 +14,7 @@ import coredevices.pebble.ui.LocalWorkoutEntry
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.lifecycleScope
 import co.touchlab.kermit.Logger
+import com.anopticlabs.gravel.app.linkForLog
 import com.anopticlabs.gravel.app.NotebookIntents
 import com.anopticlabs.gravel.firmware.firmwarePickerRouteForNotification
 import com.anopticlabs.gravel.firmware.firmwarePickerServes
@@ -107,7 +108,7 @@ class MainActivity : ComponentActivity() {
         }
         val uri = intent.data?.toKmpUriOrNull()
         if (!oAuthRedirectHandler.handleOAuthRedirect(uri)) {
-            logger.d { "handleIntent uri = $uri" }
+            logger.d { "handleIntent uri = ${linkForLog(uri?.toString())}" }
             uri?.let {
                 pebbleDeepLinkHandler.handle(it)
                 coreDeepLinkHandler.handle(it)
