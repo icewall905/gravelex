@@ -330,6 +330,7 @@ class WatchManager(
         _watches.value = allWatches.value.values.map {
             it.createPebbleDevice(
                 batteryLevel = null,
+                batteryObservedAt = null,
                 btState = bluetoothStateProvider.state.value,
                 state = null,
                 firmwareUpdateState = FirmwareUpdateStatus.NotInProgress.Idle(),

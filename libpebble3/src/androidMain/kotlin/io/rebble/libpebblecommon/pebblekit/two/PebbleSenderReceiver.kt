@@ -8,6 +8,7 @@ import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.LockerApi
+import io.rebble.libpebblecommon.connection.WatchManager
 import io.rebble.libpebblecommon.connection.Watches
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import io.rebble.libpebblecommon.di.LibPebbleKoinComponent
@@ -177,7 +178,7 @@ class PebbleSenderReceiver : BasePebbleSenderReceiver(), LibPebbleKoinComponent 
     }
 
     private fun connectedSerials(): List<String> =
-        watchManager.currentWatches().filterIsInstance<ConnectedPebbleDevice>()
+        getKoin().get<WatchManager>().currentWatches().filterIsInstance<ConnectedPebbleDevice>()
             .map { it.watchInfo.serial }
 
     private fun SendDataCallback.replyEmpty() {

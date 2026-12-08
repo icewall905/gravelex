@@ -10,16 +10,14 @@ import androidx.core.net.toUri
 import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
-import io.rebble.libpebblecommon.connection.Watches
+import io.rebble.libpebblecommon.connection.WatchManager
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import io.rebble.libpebblecommon.di.LibPebbleKoinComponent
 import io.rebble.libpebblecommon.pebblekit.toggleAllows
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 class PebbleKitProvider : ContentProvider(), LibPebbleKoinComponent {
     private var initialized = false
-    private lateinit var watches: Watches
+    private lateinit var watchManager: WatchManager
     private lateinit var libPebbleCoroutineScope: LibPebbleCoroutineScope
     override fun onCreate(): Boolean {
         // Do not initialize anything here as this gets called before Application.onCreate, so LibPebble has not yet been
@@ -33,7 +31,8 @@ class PebbleKitProvider : ContentProvider(), LibPebbleKoinComponent {
             return true
         }
 
-        watches = getKoin().getOrNull<LibPebble>() ?: return false
+        getKoin().getOrNull<LibPebble>() ?: return false
+        watchManager = getKoin().get()
         libPebbleCoroutineScope = getKoin().get()
 
         initialized = true
@@ -78,7 +77,7 @@ class PebbleKitProvider : ContentProvider(), LibPebbleKoinComponent {
                 return@use
             }
 
-            val connectedWatch = runBlocking { watches.watches.first() }.filterIsInstance<ConnectedPebbleDevice>().firstOrNull()
+            val connectedWatch = watchManager.currentWatches().filterIsInstance<ConnectedPebbleDevice>().firstOrNull()
 
             if (connectedWatch != null) {
                 val fwVersion = connectedWatch.watchInfo.runningFwVersion
