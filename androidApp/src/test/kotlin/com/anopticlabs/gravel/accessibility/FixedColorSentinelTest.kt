@@ -43,6 +43,8 @@ class FixedColorSentinelTest {
             "val color = Color(this.argbColor())",
             "val textColor = if (luminance > 0.55) Color.Black else Color.White",
         ),
+        // The swatch displays the calendar's own color.
+        "$ui/CalendarScreen.kt" to listOf(".background(Color(entry.color), CircleShape)"),
         // Store categories in the color the store sends, with black text on it.
         "$ui/LockerScreen.kt" to listOf(
             "color = Color.Black,",

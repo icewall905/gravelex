@@ -6,10 +6,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * `connectedWatch()` starts from the current watch list. WatchOnboardingScreen resets its install
+ * `connectedWatch()` uses the shared watch list on re-entry. WatchOnboardingScreen resets its install
  * flags when it sees no connected watch, so a null first frame after the build picker can restart a
- * failed automatic install. LockerUtil.kt is upstream-owned, and upstream starts from null. Checked as
- * text, comment lines left out.
+ * failed automatic install. Checked as text, comment lines left out.
  */
 class ConnectedWatchSentinelTest {
 
@@ -25,9 +24,15 @@ class ConnectedWatchSentinelTest {
             "LockerUtil.kt no longer has connectedWatch()",
         )
         assertTrue(
-            Regex("""collectAsState\(\s*libPebble\.watches\.value\.filterIsInstance<CommonConnectedDevice>\(\)\s*\)""")
-                .containsMatchIn(body),
-            "connectedWatch() no longer starts from the current watch list",
+            "rememberWatches()" in body,
+            "connectedWatch() no longer uses the shared watch list",
         )
+
+        val watchState = TrackedTree.file("pebble/src/commonMain/kotlin/coredevices/pebble/rememberLibPebble.kt").readText()
+        assertTrue("koinInject<UiWatches>().watches.collectAsState().value" in watchState)
+        assertTrue("libPebble.watches.stateIn(" in watchState)
+
+        val module = TrackedTree.file("pebble/src/commonMain/kotlin/coredevices/pebble/watchModule.kt").readText()
+        assertTrue("singleOf(::UiWatches)" in module, "The watch list must survive screen re-entry")
     }
 }

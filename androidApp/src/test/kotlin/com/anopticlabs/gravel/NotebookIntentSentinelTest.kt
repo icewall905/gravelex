@@ -16,7 +16,7 @@ class NotebookIntentSentinelTest {
         val activity = TrackedTree.file("composeApp/src/androidMain/kotlin/coredevices/coreapp/MainActivity.kt").readLines()
             .filterNot { it.trim().startsWith("//") }
             .joinToString("\n")
-        val body = activity.substringAfter("private fun handleIntent(intent: Intent) {")
+        val body = activity.substringAfter("private suspend fun handleIntent(intent: Intent) {")
         assertTrue(
             Regex("""^\s*if \(notebookIntents\.take\([\s\S]*?\)\s*\{\s*setIntent\(null\)\s*return\s*\}""").containsMatchIn(body),
             "handleIntent no longer starts by handing Notebook taps to NotebookIntents and returning",
