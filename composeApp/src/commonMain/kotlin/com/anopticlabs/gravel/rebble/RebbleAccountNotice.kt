@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.update
 
 const val REBBLE_ACCOUNT_NOTICE_TITLE = "Rebble sign-in and dictation are gone"
 
-private const val GONE = "Gravel no longer signs in to Rebble or offers Rebble dictation."
-private const val SIGN_IN_DELETED = "Gravel deleted the Rebble sign-in data stored on this phone."
+private const val GONE = "GravelEx no longer signs in to Rebble or offers Rebble dictation."
+private const val SIGN_IN_DELETED = "GravelEx deleted the Rebble sign-in data stored on this phone."
 private const val MOVED_TO_LOCAL = "Your speech recognition setting was a Rebble option, so it is now Local Only, " +
     "which turns speech into text on this phone."
 private const val NEEDS_MODEL = "Local Only needs a voice model, which this phone doesn't have yet, so watch " +
@@ -19,7 +19,7 @@ private const val CANNOT_RUN_LOCAL = "This phone can't run Local Only, so watch 
     "up your own transcription server under Self-hosted Server in Settings > AI > Speech Recognition and choose " +
     "Server Only there."
 private const val STORE_OFF = "The Rebble App Store is off, and it now works without signing in. To turn it on, go " +
-    "to Settings > Apps > Configure Appstore Sources. It runs on Google Cloud, so Gravel shows what Google gets " +
+    "to Settings > Apps > Configure Appstore Sources. It runs on Google Cloud, so GravelEx shows what Google gets " +
     "before the store turns on."
 
 fun rebbleAccountNoticeDownload(sizeInMB: Int) = "Download the one recommended for this phone ($sizeInMB MB) now, or " +

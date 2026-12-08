@@ -202,8 +202,8 @@ class RebbleAccountNoticeTest {
     }
 
     private companion object {
-        const val GONE = "Gravel no longer signs in to Rebble or offers Rebble dictation."
-        const val DELETED = "Gravel deleted the Rebble sign-in data stored on this phone."
+        const val GONE = "GravelEx no longer signs in to Rebble or offers Rebble dictation."
+        const val DELETED = "GravelEx deleted the Rebble sign-in data stored on this phone."
         const val MOVED = "Your speech recognition setting was a Rebble option, so it is now Local Only, which turns " +
             "speech into text on this phone."
         const val NEEDS_MODEL = "Local Only needs a voice model, which this phone doesn't have yet, so watch dictation " +
@@ -212,7 +212,7 @@ class RebbleAccountNoticeTest {
             "own transcription server under Self-hosted Server in Settings > AI > Speech Recognition and choose Server " +
             "Only there."
         const val STORE = "The Rebble App Store is off, and it now works without signing in. To turn it on, go to " +
-            "Settings > Apps > Configure Appstore Sources. It runs on Google Cloud, so Gravel shows what Google gets " +
+            "Settings > Apps > Configure Appstore Sources. It runs on Google Cloud, so GravelEx shows what Google gets " +
             "before the store turns on."
         const val TAP = "Tap this notification to download one."
     }

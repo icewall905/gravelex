@@ -26,7 +26,7 @@ suspend fun turnOnAfterAcknowledgement(acknowledgement: RebbleStoreAcknowledgeme
 const val REBBLE_STORE_TURN_ON_TITLE = "Turn on the Rebble App Store?"
 const val REBBLE_STORE_TURN_ON_TEXT = "The Rebble App Store runs on Google Cloud. Its pages and images come from " +
     "Rebble's servers there, and its app files download straight from Google's storage, so each download gives " +
-    "Google your IP address and which app it is. Gravel downloads an app when you install it, and may download it " +
+    "Google your IP address and which app it is. GravelEx downloads an app when you install it, and may download it " +
     "again later if the copy on your phone is gone."
 
 @Composable
