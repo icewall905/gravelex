@@ -93,7 +93,34 @@ val utilModule = module {
     singleOf(::FileLogWriter)
     singleOf(::BugReportProcessor)
     singleOf(::NextBugReportContext)
-    singleOf(::CommonAppDelegate) bind CoreBackgroundSync::class
+    single {
+        CommonAppDelegate(
+            platformContext = get(),
+            bugReports = get(),
+            settings = get(),
+            doneInitialOnboarding = get(),
+            analyticsBackend = get(),
+            coreAnalytics = get(),
+            pebbleAppDelegate = get(),
+            appUpdate = get(),
+            weatherFetcher = get(),
+            experimentalDevices = get(),
+            coreConfigHolder = get(),
+            appContext = get(),
+            usersDao = get(),
+            pebbleAccountProvider = get(),
+            firestoreLocker = get(),
+            firestoreKnownWatchesSync = get(),
+            permissionSettingsSync = get(),
+            permissionDecisionSync = get(),
+            libPebble = get(),
+            platformHealthSync = get(),
+            syncManager = get(),
+            fileLogWriter = get(),
+            rebbleAccountNotice = get(),
+            cactusModelPathProvider = get(),
+        )
+    } bind CoreBackgroundSync::class
     singleOf(::CoreDeepLinkHandler)
     singleOf(::RealThemeProvider) bind ThemeProvider::class
     single { Settings() }
