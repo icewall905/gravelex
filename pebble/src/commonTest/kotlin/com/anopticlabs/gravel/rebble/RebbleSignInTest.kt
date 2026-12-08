@@ -1,6 +1,8 @@
 package com.anopticlabs.gravel.rebble
 
 import com.russhwolf.settings.MapSettings
+import coredevices.database.AppstoreSource
+import coredevices.database.AppstoreSourceDao
 import coredevices.pebble.account.BootConfig
 import coredevices.pebble.account.PebbleTokenProvider
 import coredevices.pebble.account.RealBootConfigProvider
@@ -9,8 +11,10 @@ import coredevices.pebble.account.RealPebbleAccountTest
 import coredevices.pebble.account.UsersMeResponse
 import coredevices.pebble.account.UsersMeUser
 import coredevices.pebble.services.PebbleBootConfigService
+import coredevices.pebble.ui.NoSourcesDao
 import coredevices.util.security.DecryptResult
 import coredevices.util.security.SecretCipher
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +49,16 @@ class RebbleSignInTest {
     fun removesEverythingASignInStored() = runTest {
         val settings = MapSettings().apply { putString(UNRELATED, "kept") }
         val bootConfig = RealBootConfigProvider(settings, BootConfigService)
-        val account = RealPebbleAccount(settings, UsersMe, bootConfig, RealPebbleAccountTest.FakeUsersDao, ReversingCipher)
+        val account = RealPebbleAccount(
+            settings = settings,
+            pebbleWebServices = UsersMe,
+            bootConfigProvider = bootConfig,
+            usersDao = RealPebbleAccountTest.FakeUsersDao,
+            appstoreSourceDao = object : AppstoreSourceDao by NoSourcesDao {
+                override fun getAllSources() = flowOf(emptyList<AppstoreSource>())
+            },
+            secretCipher = ReversingCipher,
+        )
         account.setToken("token", "https://boot.example/stage2")
         assertEquals(6, settings.keys.size, "the sign-in stored token, dev id, boot URL, boot config and fetch time")
 
