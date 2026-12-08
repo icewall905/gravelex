@@ -210,7 +210,7 @@ inline fun <reified T : Any> NavGraphBuilder.composableWithAnimations(
 
 fun NavGraphBuilder.addNavBarRoutes(
     nav: NavBarNav,
-    topBarParams: TopBarParams,
+    routeTopBar: @Composable (NavBackStackEntry) -> TopBarParams,
     indexScreen: @Composable (TopBarParams, NavBarNav, CoreNav) -> Unit,
     /** A CoreNav scoped to the inner controller so RingRoute navigations
      *  stay inside the bottom-nav chrome. Forwarded to [indexScreen]. */
@@ -218,15 +218,18 @@ fun NavGraphBuilder.addNavBarRoutes(
     viewModel: WatchHomeViewModel,
 ) {
     composableWithAnimations<PebbleNavBarRoutes.WatchesRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         WatchesScreen(nav, topBarParams)
     }
     composableWithAnimations<PebbleNavBarRoutes.WatchfacesRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         LockerScreen(
             nav,
             topBarParams,
         )
     }
     composableWithAnimations<PebbleNavBarRoutes.LockerAppRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.LockerAppRoute = it.toRoute()
         LockerAppScreen(
             topBarParams,
@@ -237,15 +240,19 @@ fun NavGraphBuilder.addNavBarRoutes(
         )
     }
     composableWithAnimations<PebbleNavBarRoutes.NotificationsRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         NotificationsScreen(topBarParams, nav)
     }
     composableWithAnimations<PebbleNavBarRoutes.HealthRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         HealthScreen(topBarParams, nav)
     }
     composableWithAnimations<PebbleNavBarRoutes.IndexRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         indexScreen(topBarParams, nav, scopedCoreNav)
     }
     composableWithAnimations<PebbleNavBarRoutes.NotebookRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         rememberNotebookTab()?.Screen(
             topBarParams,
             openTextModels = { nav.navigateTo(PebbleNavBarRoutes.TextModelsRoute) },
@@ -255,22 +262,28 @@ fun NavGraphBuilder.addNavBarRoutes(
         )
     }
     composableWithAnimations<PebbleNavBarRoutes.NotificationAppRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.NotificationAppRoute = it.toRoute()
         NotificationAppScreen(topBarParams, route.packageName, nav)
     }
     composableWithAnimations<PebbleNavBarRoutes.WatchSettingsRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         WatchSettingsScreen(nav, topBarParams)
     }
     composableWithAnimations<PebbleNavBarRoutes.BatterySettingsRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         BatterySettingsScreen(nav, topBarParams)
     }
     composableWithAnimations<PebbleNavBarRoutes.PermissionsRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         PermissionsScreen(nav, topBarParams)
     }
     composableWithAnimations<PebbleNavBarRoutes.WatchappPermissionsRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         WatchappPermissionsScreen(nav, topBarParams)
     }
     composableWithAnimations<PebbleNavBarRoutes.AppNotificationViewerRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.AppNotificationViewerRoute = it.toRoute()
         AppNotificationViewerScreen(
             topBarParams = topBarParams,
@@ -280,6 +293,7 @@ fun NavGraphBuilder.addNavBarRoutes(
         )
     }
     composableWithAnimations<PebbleNavBarRoutes.ContactNotificationViewerRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.ContactNotificationViewerRoute = it.toRoute()
         ContactNotificationViewerScreen(
             topBarParams = topBarParams,
@@ -288,6 +302,7 @@ fun NavGraphBuilder.addNavBarRoutes(
         )
     }
     composableWithAnimations<PebbleNavBarRoutes.AppStoreCollectionRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.AppStoreCollectionRoute = it.toRoute()
         AppStoreCollectionScreen(
             navBarNav = nav,
@@ -299,6 +314,7 @@ fun NavGraphBuilder.addNavBarRoutes(
         )
     }
     composableWithAnimations<PebbleNavBarRoutes.TopChartsRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.TopChartsRoute = it.toRoute()
         TopChartsScreen(
             navBarNav = nav,
@@ -308,6 +324,7 @@ fun NavGraphBuilder.addNavBarRoutes(
         )
     }
     composableWithAnimations<PebbleNavBarRoutes.MyCollectionRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.MyCollectionRoute = it.toRoute()
         MyCollectionScreen(
             navBarNav = nav,
@@ -316,51 +333,66 @@ fun NavGraphBuilder.addNavBarRoutes(
         )
     }
     composable<PebbleNavBarRoutes.CalendarsRoute> {
+        val topBarParams = routeTopBar(it)
         CalendarScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.WeatherRoute> {
+        val topBarParams = routeTopBar(it)
         WeatherScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.ComplicationsRoute> {
+        val topBarParams = routeTopBar(it)
         ComplicationsScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.PreferredSourcesRoute> {
+        val topBarParams = routeTopBar(it)
         PreferredSourcesScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.PermissionUsageRoute> {
+        val topBarParams = routeTopBar(it)
         PermissionUsageScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.AppDataUsageRoute> {
+        val topBarParams = routeTopBar(it)
         AppDataUsageScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.AppActivityRoute> {
+        val topBarParams = routeTopBar(it)
         AppActivityScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.ActionLogRoute> {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.ActionLogRoute = it.toRoute()
         ActionLogScreen(nav, topBarParams, route.callerUuid?.let(Uuid::parse), route.pluginUuid?.let(Uuid::parse))
     }
     composable<PebbleNavBarRoutes.PermissionHoldersRoute> {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.PermissionHoldersRoute = it.toRoute()
         PermissionHoldersScreen(nav, topBarParams, route.permission)
     }
     composable<PebbleNavBarRoutes.CannedRepliesRoute> {
+        val topBarParams = routeTopBar(it)
         CannedRepliesScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.NavBarTabsRoute> {
+        val topBarParams = routeTopBar(it)
         NavBarTabsScreen(topBarParams)
     }
     composable<PebbleNavBarRoutes.AppstoreSettingsRoute> {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.AppstoreSettingsRoute = it.toRoute()
         AppstoreSettingsScreen(nav, topBarParams, route.addSourceName, route.addSourceUrl)
     }
     composable<PebbleNavBarRoutes.OfflineModelsRoute> {
+        val topBarParams = routeTopBar(it)
         ModelManagementScreen(nav, topBarParams)
     }
     composable<PebbleNavBarRoutes.TextModelsRoute> {
+        val topBarParams = routeTopBar(it)
         TextModelsScreen(topBarParams)
     }
     composableWithAnimations<PebbleNavBarRoutes.WatchSettingsCategoryRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.WatchSettingsCategoryRoute = it.toRoute()
         WatchSettingsCategoryScreen(
             nav,
@@ -370,10 +402,12 @@ fun NavGraphBuilder.addNavBarRoutes(
         )
     }
     composableWithAnimations<PebbleNavBarRoutes.NativePluginRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.NativePluginRoute = it.toRoute()
         NativePluginScreen(nav, topBarParams, Uuid.parse(route.uuid))
     }
     composableWithAnimations<PebbleNavBarRoutes.PluginSourceRoute>(viewModel) {
+        val topBarParams = routeTopBar(it)
         val route: PebbleNavBarRoutes.PluginSourceRoute = it.toRoute()
         PluginSourceScreen(
             topBarParams = topBarParams,

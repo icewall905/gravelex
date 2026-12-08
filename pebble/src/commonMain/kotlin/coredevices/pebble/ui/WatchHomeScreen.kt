@@ -69,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,10 +90,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import co.touchlab.kermit.Logger
@@ -134,10 +137,7 @@ import io.rebble.libpebblecommon.connection.UNKNOWN_WATCH_SERIAL_OR_VERSION
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -177,45 +177,28 @@ class WatchHomeViewModel(
         }
         return automatic?.takeIf { it in barTabs } ?: barTabs.first()
     }
-    private val actionsFlow = MutableStateFlow<@Composable RowScope.() -> Unit>({})
-    private val searchStateFlow = MutableStateFlow<SearchState?>(null)
-    private val titleFlow = MutableStateFlow("")
-    private val canGoBackFlow = MutableStateFlow(false)
-    /** Set true by screens that render their own header (e.g.
-     *  IndexFeedScreen) to suppress the chrome's TopAppBar entirely so
-     *  the user doesn't see two stacked top bars. */
-    private val hiddenFlow = MutableStateFlow(false)
     val disableNextTransitionAnimation = mutableStateOf(false)
     val healthTrackingEnabled = libPebble.healthSettings.map {
         it.trackingEnabled
     }.stateIn(viewModelScope, SharingStarted.Lazily, null)
-    val paramsFlow = combine(actionsFlow, searchStateFlow, titleFlow, canGoBackFlow, hiddenFlow) { actions, searchState, title, canGoBack, hidden ->
-        Params(actions, searchState, title, canGoBack, hidden)
-    }.debounce(50.milliseconds)
 
-    fun setActions(actions: @Composable RowScope.() -> Unit) {
-        actionsFlow.value = actions
-    }
-    fun setTitle(title: String) {
-        titleFlow.value = title
-    }
-    fun setSearchState(searchState: SearchState?) {
-        searchStateFlow.value = searchState
-    }
-    fun setCanGoBack(canGoBack: Boolean) {
-        canGoBackFlow.value = canGoBack
-    }
-    fun setHidden(hidden: Boolean) {
-        hiddenFlow.value = hidden
-    }
 }
 
-data class Params(
-    val actions: @Composable RowScope.() -> Unit = {},
-    val searchState: SearchState? = null,
-    val title: String = "",
-    val canGoBack: Boolean = false,
-    val hidden: Boolean = false,
+private class DestinationTopBar {
+    var title by mutableStateOf("")
+    var actions by mutableStateOf<@Composable RowScope.() -> Unit>({})
+    var searchState by mutableStateOf<SearchState?>(null)
+    var hidden by mutableStateOf<Boolean?>(null)
+    val goBack = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val scrollToTop = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+}
+
+private data class Params(
+    val actions: @Composable RowScope.() -> Unit,
+    val searchState: SearchState?,
+    val title: String,
+    val canGoBack: Boolean,
+    val hidden: Boolean,
 )
 
 private val logger = Logger.withTag("WatchHomeScreen")
@@ -304,21 +287,15 @@ fun WatchHomeScreen(
                         delay(50)
                         viewModel.disableNextTransitionAnimation.value = false
                     }
-                    viewModel.setCanGoBack(pebbleNavHostController.previousBackStackEntry != null)
-                    // Index screens render their own inline header; a locker page pushed inside
-                    // the tab still needs the chrome's.
-                    viewModel.setHidden(
-                        currentTab == WatchHomeNavTab.Index &&
-                            !destination.hasRoute<PebbleNavBarRoutes.LockerAppRoute>()
-                    )
                 }
             pebbleNavHostController.addOnDestinationChangedListener(listener)
             onDispose {
                 pebbleNavHostController.removeOnDestinationChangedListener(listener)
             }
         }
-        val overrideGoBack = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
-        val scrollToTopFlow = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+        val destinationBars = remember { mutableStateMapOf<String, DestinationTopBar>() }
+        val activeEntry by pebbleNavHostController.currentBackStackEntryAsState()
+        val activeBar = activeEntry?.id?.let { destinationBars[it] }
         val systemNavBarBottomHeight =
             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val imeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
@@ -431,7 +408,16 @@ fun WatchHomeScreen(
                 }
             }
         }
-        val params by viewModel.paramsFlow.collectAsState(Params())
+        val params = Params(
+            actions = activeBar?.actions ?: {},
+            searchState = activeBar?.searchState,
+            title = activeBar?.title.orEmpty(),
+            canGoBack = activeEntry != null && pebbleNavHostController.previousBackStackEntry != null,
+            hidden = activeBar?.hidden ?: (
+                currentTab == WatchHomeNavTab.Index &&
+                    activeEntry?.destination?.hasRoute<PebbleNavBarRoutes.LockerAppRoute>() != true
+                ),
+        )
         val settings: Settings = koinInject()
 
         val permissionRequester: PermissionRequester = koinInject()
@@ -602,8 +588,8 @@ fun WatchHomeScreen(
                                     exit = fadeOut() + shrinkHorizontally()
                                 ) {
                                     IconButton(onClick = {
-                                        if (overrideGoBack.subscriptionCount.value > 0) {
-                                            overrideGoBack.tryEmit(Unit)
+                                        if (activeBar != null && activeBar.goBack.subscriptionCount.value > 0) {
+                                            activeBar.goBack.tryEmit(Unit)
                                         } else {
                                             pebbleNavHostController.popBackStack()
                                         }
@@ -637,7 +623,7 @@ fun WatchHomeScreen(
                     if (viewModel.selectedTab.value == route) {
                         val popped = pebbleNavHostController.popBackStack(route.route::class, false)
                         if (!popped) {
-                            scrollToTopFlow.tryEmit(Unit)
+                            activeBar?.scrollToTop?.tryEmit(Unit)
                         }
                     } else {
                         // Disable animations when switching between tabs
@@ -719,16 +705,25 @@ fun WatchHomeScreen(
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
         ) { windowInsets ->
-            val topBarParams = remember(pebbleNavHostController) {
-                TopBarParams(
-                    searchAvailable = { viewModel.setSearchState(it) },
-                    actions = { viewModel.setActions(it) },
-                    title = { viewModel.setTitle(it) },
-                    overrideGoBack = overrideGoBack,
-                    showSnackbar = { scope.launch { snackbarHostState.showSnackbar(message = it) } },
-                    scrollToTop = scrollToTopFlow,
-                    setHidden = { viewModel.setHidden(it) },
-                )
+            val routeTopBar: @Composable (NavBackStackEntry) -> TopBarParams = { entry ->
+                val bar = remember(entry) { DestinationTopBar() }
+                DisposableEffect(entry, bar) {
+                    destinationBars[entry.id] = bar
+                    onDispose {
+                        if (destinationBars[entry.id] === bar) destinationBars.remove(entry.id)
+                    }
+                }
+                remember(bar) {
+                    TopBarParams(
+                        searchAvailable = { bar.searchState = it },
+                        actions = { bar.actions = it },
+                        title = { bar.title = it },
+                        overrideGoBack = bar.goBack,
+                        scrollToTop = bar.scrollToTop,
+                        showSnackbar = { scope.launch { snackbarHostState.showSnackbar(message = it) } },
+                        setHidden = { bar.hidden = it },
+                    )
+                }
             }
             // CoreNav scoped to the inner NavHost: routes flagged by
             // [isInnerScopedRoute] navigate via the inner controller so
@@ -819,7 +814,7 @@ fun WatchHomeScreen(
                     startDestination = currentTab.route,
                     modifier = Modifier.padding(effectiveInsets),
                 ) {
-                    addNavBarRoutes(navBarNav, topBarParams, indexScreen, scopedCoreNav, viewModel)
+                    addNavBarRoutes(navBarNav, routeTopBar, indexScreen, scopedCoreNav, viewModel)
                     // Register Ring/Index detail routes inside the inner
                     // NavHost so they render with the bottom NavigationBar
                     // still visible.
