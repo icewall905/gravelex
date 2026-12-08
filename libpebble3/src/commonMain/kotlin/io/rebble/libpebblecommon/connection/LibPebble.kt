@@ -4,6 +4,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.paging.PagingSource
 import co.touchlab.kermit.Logger
+import com.anopticlabs.gravel.locker.PbwDownloadGate
+import com.anopticlabs.gravel.locker.UnboundPbwDownloadGate
 import com.anopticlabs.gravel.pkjs.UnreportedNetworkDenyEnforcement
 import com.anopticlabs.gravel.pkjs.NetworkDenyEnforcement
 import com.anopticlabs.gravel.watchapp.InjectedWatchAppCaptures
@@ -717,10 +719,11 @@ class LibPebble3(
             networkDenyEnforcement: NetworkDenyEnforcement = UnreportedNetworkDenyEnforcement,
             watchAppCaptures: WatchAppCaptures? = null,
             pluginOAuthApi: PluginOAuthApi? = null,
+            pbwDownloadGate: PbwDownloadGate = UnboundPbwDownloadGate,
         ): LibPebble {
             koin = initKoin(
                 defaultConfig, webServices, appContext, tokenProvider, proxyTokenProvider, transcriptionProvider,
-                injectedPKJSHttpInterceptors, networkDenyEnforcement, InjectedWatchAppCaptures(watchAppCaptures), pluginOAuthApi,
+                injectedPKJSHttpInterceptors, networkDenyEnforcement, InjectedWatchAppCaptures(watchAppCaptures), pluginOAuthApi, pbwDownloadGate,
             )
             // Reads the persisted config (not defaultConfig), but must still precede anything that
             // touches Kable's shared central manager. Every Koin single here is lazy, and Kable is

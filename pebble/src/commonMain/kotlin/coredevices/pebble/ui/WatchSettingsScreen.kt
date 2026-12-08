@@ -153,8 +153,6 @@ import coredevices.coreapp.util.AppUpdateState
 import coredevices.firestore.UsersDao
 import coredevices.pebble.PebbleFeatures
 import coredevices.pebble.Platform
-import coredevices.pebble.account.BootConfigProvider
-import coredevices.pebble.account.PebbleAccount
 import coredevices.pebble.health.HealthSyncTracker
 import coredevices.pebble.health.PlatformHealthSync
 import coredevices.pebble.rememberLibPebble
@@ -298,15 +296,13 @@ internal fun topLevelSections(itemSections: Set<Section>): List<Section> =
     }
 
 /**
- * Gravel: the Manage Offline Models note under Local Only and Local (with Rebble Fallback), naming a mode with a
- * fallback that the dropdown offers now, or how to get one (the server modes appear once a self-hosted server is set).
+ * Gravel: the Manage Offline Models note under Local Only, naming a mode with a fallback that the dropdown offers
+ * now, or how to get one (the server modes appear once a self-hosted server is set).
  */
-internal fun offlineAccuracyNote(mode: CactusSTTMode, serverConfigured: Boolean, rebbleAvailable: Boolean): String? {
-    if (mode != CactusSTTMode.LocalOnly && mode != CactusSTTMode.RebbleFallback) return null
+internal fun offlineAccuracyNote(mode: CactusSTTMode, serverConfigured: Boolean): String? {
+    if (mode != CactusSTTMode.LocalOnly) return null
     val lead = "Offline speech recognition can be less accurate."
     return when {
-        rebbleAvailable && (mode == CactusSTTMode.RebbleFallback || !serverConfigured) ->
-            "$lead Rebble (with Local Fallback) tries Rebble first and falls back to this phone."
         serverConfigured -> "$lead Server (with Local Fallback) tries your server first and falls back to this phone."
         else -> "$lead Setting up a Self-hosted Server adds Server (with Local Fallback), which tries the server first and falls back to this phone."
     }
@@ -559,8 +555,6 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     val settings: Settings = koinInject()
     val currentTheme by themeProvider.theme.collectAsState()
     val pebbleFeatures = koinInject<PebbleFeatures>()
-    val pebbleAccount = koinInject<PebbleAccount>()
-    val loggedIn by pebbleAccount.loggedIn.collectAsState()
     val coreUser by Firebase.auth.authStateChanged.map {
         it?.emailOrNull
     }.distinctUntilChanged()
@@ -573,11 +567,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     val nextBugReportContext: NextBugReportContext = koinInject()
     val appUpdate: AppUpdate = koinInject()
     val updateState by appUpdate.updateAvailable.collectAsState()
-    val (showCopyTokenDialog, setShowCopyTokenDialog) = remember { mutableStateOf(false) }
     val coreBackgroundSync: CoreBackgroundSync = koinInject()
-    if (showCopyTokenDialog) {
-        PKJSCopyTokenDialog(onDismissRequest = { setShowCopyTokenDialog(false) })
-    }
     var showHealthStatsDialog by remember { mutableStateOf(false) }
     var showOxygenExportDialog by remember { mutableStateOf(false) }
     var showOxygenStatusDialog by remember { mutableStateOf(false) }
@@ -749,12 +739,6 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     val platformSttAvailable by produceState(false) {
         value = withContext(Dispatchers.Default) { platformSpeechRecognizer.isAvailable() }
     }
-    val bootConfigProvider: BootConfigProvider = koinInject()
-    val rebbleVoiceAvailable by produceState(false, loggedIn) {
-        value = withContext(Dispatchers.Default) {
-            loggedIn != null && (bootConfigProvider.getBootConfig()?.config?.voice?.languages?.isNotEmpty() == true)
-        }
-    }
     val healthSettingsNullable by libPebble.healthSettings.collectAsState(null)
     val healthSettings = healthSettingsNullable ?: return null
     val thisYear = remember { currentYear() }
@@ -896,9 +880,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
             updateState,
             coreConfig,
             experimentalDevices,
-            loggedIn,
             watchPrefs,
-            rebbleVoiceAvailable,
             platformSttAvailable,
             notebookShown,
             notebookSettings,
@@ -1041,6 +1023,8 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                 ) },
                 navBarNav?.let { nav -> basicSettingsActionItem(
                     title = "Configure Appstore Sources",
+                    // Gravel: the Rebble App Store is turned on here.
+                    keywords = "rebble",
                     topLevelType = TopLevelType.Phone,
                     section = Section.Apps,
                     action = { nav.navigateTo(PebbleNavBarRoutes.AppstoreSettingsRoute()) },
@@ -2291,7 +2275,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                 basicSettingsDropdownItem(
                     id = OfflineSpeechRecognition,
                     title = "Offline Speech Recognition",
-                    keywords = "whisper stt speech recognition offline rebble",
+                    keywords = "whisper stt speech recognition offline",
                     topLevelType = TopLevelType.Phone,
                     section = Section.Speech,
                     selectorBelow = true,
@@ -2299,7 +2283,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         when (mode) {
                             CactusSTTMode.RebbleOnly,
                             CactusSTTMode.RebbleFirst,
-                            CactusSTTMode.RebbleFallback -> rebbleVoiceAvailable
+                            CactusSTTMode.RebbleFallback -> false
                             CactusSTTMode.PlatformOnly -> platformSttAvailable
                             // Fork: the remote modes run against the user's
                             // self-hosted server, so they appear once one is
@@ -2313,22 +2297,13 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     },
                     selectedItem = coreConfig.sttConfig.mode,
                     onItemSelected = {
-                        val isRebble = it == CactusSTTMode.RebbleOnly ||
-                                it == CactusSTTMode.RebbleFirst ||
-                                it == CactusSTTMode.RebbleFallback
                         val isPlatform = it == CactusSTTMode.PlatformOnly
-                        val needsLocal = it == CactusSTTMode.LocalOnly ||
-                                it == CactusSTTMode.LocalFirst ||
-                                it == CactusSTTMode.RebbleFirst ||
-                                it == CactusSTTMode.RebbleFallback
-                        if (isRebble && !rebbleVoiceAvailable) {
-                            snackbarDisplay.showSnackbar("Rebble speech recognition requires a Rebble subscription")
-                            showSignInDialog = true
-                        } else if (isPlatform && !platformSttAvailable) {
+                        val needsLocal = it == CactusSTTMode.LocalOnly || it == CactusSTTMode.LocalFirst
+                        if (isPlatform && !platformSttAvailable) {
                             snackbarDisplay.showSnackbar("This device doesn't support system speech recognition")
                         } else if (it != CactusSTTMode.RemoteOnly && !isPlatform && !whisperSupported) {
                             snackbarDisplay.showSnackbar("This device doesn't support local speech recognition")
-                        } else if (it != CactusSTTMode.LocalOnly && !isPlatform && !isRebble && !serverConfigured && coreUser == null) {
+                        } else if (it != CactusSTTMode.LocalOnly && !isPlatform && !serverConfigured && coreUser == null) {
                             snackbarDisplay.showSnackbar("You need to be signed in to use cloud speech recognition")
                             showSignInDialog = true
                         } else if (needsLocal && !hasOfflineModels) {
@@ -2389,7 +2364,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                 *forkDictationDebugItems(coreConfig, coreConfigHolder).toTypedArray(),
                 navBarNav?.let { nav -> basicSettingsActionItem(
                     title = "Manage Offline Models",
-                    description = offlineAccuracyNote(coreConfig.sttConfig.mode, serverConfigured, rebbleVoiceAvailable),
+                    description = offlineAccuracyNote(coreConfig.sttConfig.mode, serverConfigured),
                     keywords = "whisper stt speech recognition offline",
                     topLevelType = TopLevelType.Phone,
                     section = Section.Speech,
@@ -2697,14 +2672,6 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     },
                     isDebugSetting = true,
                 ),
-                basicSettingsActionItem(
-                    title = "Copy PKJS account token",
-                    topLevelType = TopLevelType.Phone,
-                    section = Section.Debug,
-                    action = { setShowCopyTokenDialog(true) },
-                    show = { loggedIn != null },
-                    isDebugSetting = true,
-                ),
                 basicSettingsToggleItem(
                     title = "Plugins / permissions preview",
                     description = "Enable Plugins (a new system for apps to share data and actions), and the new granular app permissions system. This will be enabled for everyone in a future release",
@@ -2831,18 +2798,6 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     // gone with the Firebase strip; the dialog behind this
                     // item can only offer disabled providers.
                     show = { false },
-                ),
-                basicSettingsActionItem(
-                    title = "Sign Out - Rebble",
-                    description = "Sign out of your Rebble account",
-                    topLevelType = TopLevelType.Phone,
-                    section = Section.General,
-                    action = {
-                        scope.launch {
-                            pebbleAccount.setToken(null, null)
-                        }
-                    },
-                    show = { loggedIn != null },
                 ),
                 basicSettingsToggleItem(
                     title = "Auto-Resume Firmware Updates",

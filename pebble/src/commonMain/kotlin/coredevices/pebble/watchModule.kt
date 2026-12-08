@@ -3,10 +3,13 @@ package coredevices.pebble
 import coredevices.pebble.services.PluginSourceLoader
 import io.rebble.libpebblecommon.permissions.PermissionDecisionRecord
 import co.touchlab.kermit.Logger
-import com.algolia.client.api.SearchClient
 import com.anopticlabs.gravel.firmware.PebbleOsChangelogListSource
 import com.anopticlabs.gravel.pkjs.UnreportedNetworkDenyEnforcement
 import com.anopticlabs.gravel.places.BuiltInPlaces
+import com.anopticlabs.gravel.rebble.RebbleStoreAcknowledgement
+import com.anopticlabs.gravel.rebble.RebbleStoreSwitch
+import com.anopticlabs.gravel.rebble.NoBootConfig
+import com.anopticlabs.gravel.rebble.SignedOutPebbleAccount
 import com.anopticlabs.gravel.ui.AppSetupSpeech
 import com.anopticlabs.gravel.ui.NotebookSetupViewModel
 import com.anopticlabs.gravel.ui.SetupSpeech
@@ -22,10 +25,8 @@ import coredevices.pebble.account.PebbleAccount
 import coredevices.pebble.account.PebbleTokenProvider
 import coredevices.pebble.account.PermissionDecisionSync
 import coredevices.pebble.account.PermissionSettingsSync
-import coredevices.pebble.account.RealBootConfigProvider
 import coredevices.pebble.account.RealFirestoreKnownWatchesSync
 import coredevices.pebble.account.RealFirestoreLocker
-import coredevices.pebble.account.RealPebbleAccount
 import coredevices.pebble.firmware.BatteryChargedNotifier
 import coredevices.pebble.firmware.Cohorts
 import coredevices.pebble.firmware.FirmwareArtifactExpectations
@@ -54,8 +55,6 @@ import coredevices.pebble.services.PebbleHttpClient
 import coredevices.pebble.services.PebbleWebServices
 import coredevices.pebble.services.RealAppstoreCache
 import coredevices.pebble.services.RealPebbleWebServices
-import coredevices.pebble.services.RebbleAsrService
-import coredevices.pebble.services.RebbleAsrTranscription
 import coredevices.pebble.services.STTRouter
 import coredevices.pebble.ui.AppStoreCollectionScreenViewModel
 import coredevices.pebble.ui.AppstoreSettingsScreenViewModel
@@ -152,6 +151,8 @@ val watchModule = module {
             // Gravel: the Notebook watch app, where the platform's app module binds it.
             watchAppCaptures = getOrNull(),
             pluginOAuthApi = get(),
+            // Gravel: bound in utilModule.
+            pbwDownloadGate = get(),
         )
     } binds arrayOf(LibPebble3::class, NotificationApps::class, SystemGeolocation::class)
 
@@ -174,7 +175,8 @@ val watchModule = module {
         RealBatteryChargedNotifier(get()) { postWatchFullyChargedNotification(appContext, it) }
     }
     factory<Clock> { Clock.System }
-    singleOf(::RealPebbleAccount) bind PebbleAccount::class
+    // Gravel: no Rebble sign-in (DESIGN_NOTES "Rebble services").
+    single<PebbleAccount> { SignedOutPebbleAccount }
     single { FirestoreLockerDao { get() } }
     single { FirestoreKnownWatchesDao { get() } }
     // Fork: pins useGoogleFit=false on Android; see PlatformHealthManager.
@@ -198,7 +200,7 @@ val watchModule = module {
         )
     ) }
     factory { p ->
-        AppstoreService(get(), get(), p.get(), get(), get(), get(), get(), get(), get(), get())
+        AppstoreService(get(), get(), p.get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
     single {
         object : LibPebbleLockerProxy {
@@ -236,7 +238,7 @@ val watchModule = module {
             }
         }
     } bind LibPebbleLockerProxy::class
-    factoryOf(::RealBootConfigProvider) bind BootConfigProvider::class
+    single<BootConfigProvider> { NoBootConfig }
     factoryOf(::RealPebbleWebServices) binds arrayOf(WebServices::class, PebbleWebServices::class)
     singleOf(::RealPebbleDeepLinkHandler) bind PebbleDeepLinkHandler::class
     factory {
@@ -309,7 +311,6 @@ val watchModule = module {
             }
         }
     }
-    singleOf(::RebbleAsrService)
     singleOf(::SpeexAudioFrameDecoder) bind AudioFrameDecoder::class
     single {
         HybridTranscription(
@@ -318,11 +319,11 @@ val watchModule = module {
             get(),
         )
     }
-    singleOf(::RebbleAsrTranscription)
     single {
         STTRouter(
             hybrid = get(),
-            rebble = get(),
+            // Gravel: Rebble dictation is unplugged (DESIGN_NOTES, Rebble services).
+            rebble = NullTranscriptionProvider(),
             whisperService = get(),
             coreConfigFlow = get(),
         )
@@ -355,8 +356,9 @@ val watchModule = module {
     factory<SetupSpeech> { AppSetupSpeech(get(), get()) }
     viewModelOf(::NotebookSetupViewModel)
     viewModelOf(::HealthViewModel)
-
-    single { SearchClient(appId = "7683OW76EQ", apiKey = "252f4938082b8693a8a9fc0157d1d24f") }
+    singleOf(::RebbleStoreAcknowledgement)
+    singleOf(::RebbleStoreSwitch)
+    // Gravel: upstream binds a SearchClient for Rebble's store index here.
 }
 
 expect val platformWatchModule: Module

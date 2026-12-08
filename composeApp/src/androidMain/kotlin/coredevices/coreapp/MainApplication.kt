@@ -29,6 +29,10 @@ import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+import com.anopticlabs.gravel.rebble.RebbleImageGate
+import com.anopticlabs.gravel.rebble.refuseRebblePictureHops
+import io.ktor.client.HttpClient
 import com.anopticlabs.gravel.pkjs.recordUdpFilterInstall
 import com.anopticlabs.gravel.pkjs.webViewMajorVersion
 import com.anopticlabs.gravel.socketfilter.InstallResult
@@ -336,6 +340,11 @@ class MainApplication : Application(), SingletonImageLoader.Factory, Configurati
             // Cached hardware bitmaps keep their GPU buffers after backgrounding (the foreground service blocks trimming).
             .memoryCache(null)
             .components {
+                // Gravel: pictures from Rebble's servers and Google's storage are refused while the Rebble App Store
+                // is off, at the first address and at each redirect. An added fetcher comes before the one Coil loads
+                // itself (coil-core 3.5.0, RealImageLoader.<init>: the registry, then addServiceLoaderComponents).
+                add(RebbleImageGate(get()))
+                add(KtorNetworkFetcherFactory(httpClient = { HttpClient { install(refuseRebblePictureHops(get())) } }))
                 add(SvgDecoder.Factory())
                 // Below P, GIFs show their first frame.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

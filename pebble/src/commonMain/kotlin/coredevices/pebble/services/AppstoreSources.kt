@@ -26,6 +26,8 @@ val INITIAL_APPSTORE_SOURCES = listOf(
         algoliaAppId = "7683OW76EQ",
         algoliaApiKey = "252f4938082b8693a8a9fc0157d1d24f",
         algoliaIndexName = "rebble-appstore-production",
+        // Gravel: off on fresh installs; turning it on asks first (com.anopticlabs.gravel.rebble).
+        enabled = false,
     )
 )
 
@@ -34,7 +36,6 @@ fun AppstoreSource.isPebbleFeed(): Boolean = url == PEBBLE_FEED_URL
 
 class AppstoreSourceInitializer(
     private val appstoreSourceDao: AppstoreSourceDao,
-    private val pebbleAccount: PebbleAccountProvider,
     private val appstoreCache: AppstoreCache
 ) {
     suspend fun initAppstoreSourcesDB() {
@@ -61,5 +62,6 @@ class AppstoreSourceInitializer(
         } else {
             logger.d { "Appstore sources database already initialized" }
         }
+        // Gravel: upstream's collector that tied the Rebble source to sign-in is gone.
     }
 }

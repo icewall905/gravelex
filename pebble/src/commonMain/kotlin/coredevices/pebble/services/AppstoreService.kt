@@ -8,6 +8,9 @@ import com.algolia.client.configuration.ClientOptions
 import com.algolia.client.configuration.Host
 import com.algolia.client.exception.AlgoliaApiException
 import com.algolia.client.model.search.TagFilters
+import com.anopticlabs.gravel.rebble.RebbleStoreSwitch
+import com.anopticlabs.gravel.rebble.isBuiltInRebbleStore
+import com.anopticlabs.gravel.rebble.refuseWhileRebbleStoreOff
 import coredevices.database.AppstoreCollection
 import coredevices.database.AppstoreCollectionDao
 import coredevices.database.AppstoreSource
@@ -66,6 +69,7 @@ class AppstoreService(
     private val pebbleHttpClient: PebbleHttpClient,
     private val heartsDao: HeartsDao,
     private val libPebble: LibPebble,
+    private val rebbleStoreSwitch: RebbleStoreSwitch,
 ) {
     private val scope = CoroutineScope(Dispatchers.Default)
 
@@ -78,6 +82,8 @@ class AppstoreService(
             connectTimeoutMillis = 5000L
             socketTimeoutMillis = 10000L
         }
+        // Gravel: the built-in Rebble App Store's requests are refused while it is off.
+        if (source.isBuiltInRebbleStore()) install(refuseWhileRebbleStoreOff(rebbleStoreSwitch))
     }
     private val searchClient = source.algoliaAppId?.let { appId ->
         source.algoliaApiKey?.let { apiKey ->
@@ -660,7 +666,11 @@ class AppstoreService(
         }
     }
 
+    // Gravel: its search index is not asked while the built-in Rebble App Store is off.
+    internal suspend fun searchRefused() = source.isBuiltInRebbleStore() && !rebbleStoreSwitch.isOn()
+
     suspend fun searchUuid(uuid: String): String? {
+        if (searchRefused()) return null
         if (searchClient == null) {
             logger.w { "searchClient is null, cannot search" }
             return null
@@ -696,6 +706,7 @@ class AppstoreService(
     }
 
     suspend fun search(search: String, appType: AppType, watchType: WatchType, page: Int = 0, pageSize: Int = 20): List<StoreSearchResult> {
+        if (searchRefused()) return emptyList()
         if (searchClient == null) {
             logger.w { "searchClient is null, cannot search" }
             return emptyList()

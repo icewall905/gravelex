@@ -1,6 +1,7 @@
 package coredevices.pebble.ui
 
 import kotlinx.coroutines.GlobalScope
+import com.anopticlabs.gravel.rebble.RebbleStoreOffException
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -1547,7 +1548,10 @@ fun AppImage(entry: CommonApp, modifier: Modifier, size: Dp) {
         placeholder = placeholder,
         colorFilter = if (entry.type == AppType.Plugin && entry.listImageUrl != null) entry.listImageColorFilter() else null,
         onError = { e ->
-            logger.w(e.result.throwable) { "Error loading app image for ${entry.uuid}" }
+            // Gravel: a picture refused while the Rebble App Store is off is not an error.
+            if (e.result.throwable !is RebbleStoreOffException) {
+                logger.w(e.result.throwable) { "Error loading app image for ${entry.uuid}" }
+            }
         },
 //                contentScale = ContentScale.Fit,
     )

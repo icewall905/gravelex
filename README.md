@@ -16,6 +16,8 @@ Install the [GravelEx Health HACS integration](health-hub/integrations/homeassis
 
 **New here?** Follow [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md). It walks through the whole stack: hub server, reverse proxy, GravelEx export, watch settings, the HRV watch app, and the [Pebble Health Android app](https://github.com/icewall905/pebble-health).
 
+The Rebble App Store runs on Google Cloud and requires consent before use. GravelEx removes Rebble sign-in and cloud dictation. Existing Rebble dictation modes switch to Local Only.
+
 ## Health hub quick start
 
 1. Install GravelEx from the project GitHub release using Obtainium.
