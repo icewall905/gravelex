@@ -3,6 +3,7 @@ package io.rebble.libpebblecommon.database.entity
 import androidx.room.ColumnInfo
 import coredev.BlobDatabase
 import coredev.GenerateRoomEntity
+import coredev.SendDeletions
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.asMillisecond
 import io.rebble.libpebblecommon.database.dao.BlobDbItem
@@ -51,7 +52,7 @@ import kotlinx.serialization.json.Json
     windowBeforeSecs = -1,
     windowAfterSecs = -1,
     onlyInsertAfter = false,
-    sendDeletions = true,
+    sendDeletions = SendDeletions.All,
     manualSync = false,
 )
 data class HealthSettingsEntry(

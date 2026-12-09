@@ -233,7 +233,12 @@ class BlobDbEntityProcessor(
                     .addParameter("identifier", STRING)
                     .addParameter("timestampMs", LONG)
                     .apply {
-                        if (annotation.sendDeletions) {
+                        val deleteWhere = when (annotation.sendDeletions) {
+                            SendDeletions.Never -> null
+                            SendDeletions.ExplicitOnly -> "e.deleted = 1\nAND :timestampMs = :timestampMs"
+                            SendDeletions.All -> "NOT ($syncSelectClause)"
+                        }
+                        if (deleteWhere != null) {
                             addModifiers(KModifier.OVERRIDE, KModifier.ABSTRACT)
                             addAnnotation(
                                 AnnotationSpec.builder(ClassName("androidx.room", "Query"))
@@ -243,7 +248,7 @@ class BlobDbEntityProcessor(
                             SELECT e.*
                             FROM $entityClassName e
                             WHERE 
-                                NOT ($syncSelectClause)
+                                ($deleteWhere)
                                 AND
                                 EXISTS (
                                     SELECT 1
@@ -273,17 +278,17 @@ class BlobDbEntityProcessor(
                 // Because room fails to compile if we don't use the :timestampMs variable in the query
                 "OR :timestampMs != :timestampMs\n"
             }
-            val andNotsyncedToWatchClause = if (annotation.sendDeletions) {
-                """
-                    AND
-                    NOT EXISTS (
-                        SELECT 1
-                        FROM $syncEntityClassName s
-                        WHERE s.recordId = e.$primaryKey
-                    )
-                """.trimIndent()
-            } else {
-                ""
+            val notSyncedToWatchClause = """
+                NOT EXISTS (
+                    SELECT 1
+                    FROM $syncEntityClassName s
+                    WHERE s.recordId = e.$primaryKey
+                )
+            """.trimIndent()
+            val staleWhere = when (annotation.sendDeletions) {
+                SendDeletions.Never -> "(e.deleted = 1 $purgeSelectClause)"
+                SendDeletions.ExplicitOnly -> "(e.deleted = 1 AND $notSyncedToWatchClause) $purgeSelectClause"
+                SendDeletions.All -> "(e.deleted = 1 $purgeSelectClause) AND $notSyncedToWatchClause"
             }
             daoBuilder.addFunction(
                 FunSpec.builder("deleteStaleRecords")
@@ -296,12 +301,7 @@ class BlobDbEntityProcessor(
                                 """
                             DELETE
                             FROM $entityClassName as e
-                            WHERE 
-                                (
-                                    e.deleted = 1
-                                    $purgeSelectClause
-                                )
-                                $andNotsyncedToWatchClause
+                            WHERE $staleWhere
                             """.trimIndent()
                             )
                             .build()
