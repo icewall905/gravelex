@@ -19,7 +19,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +46,7 @@ import coredevices.pebble.services.description
 import coredevices.pebble.services.displayName
 import coredevices.pebble.services.groupLanguagePacks
 import coredevices.ui.CoreLinearProgressIndicator
+import coredevices.ui.PebbleElevatedButton
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.endpointmanager.LanguagePackInstallState
 import io.rebble.libpebblecommon.connection.endpointmanager.WatchLanguagePack
@@ -180,11 +180,13 @@ private fun LanguagePacksDialog(watch: ConnectedPebbleDevice, onDismissRequest: 
                             Text(message, color = MaterialTheme.colorScheme.error)
                             TextButton(enabled = !busy && !loading, onClick = { refresh++ }) { Text("Refresh") }
                         }
-                        OutlinedButton(
+                        PebbleElevatedButton(
+                            text = "Add language pack",
                             enabled = enabled && packs.size < MAX_LANGUAGE_PACKS,
                             onClick = { showPicker = true },
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        ) { Text("Add language pack") }
+                            primaryColor = true,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
                         if (installedPacks != null && packs.size >= MAX_LANGUAGE_PACKS) {
                             Text("Remove a pack to add another.", style = MaterialTheme.typography.bodySmall)
                         }
