@@ -13,7 +13,6 @@ import coredevices.pebble.ui.NavBarRoute
 import coredevices.pebble.ui.PebbleNavBarRoutes
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.ConnectedPebble
-import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.PebbleIdentifier
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdateTrigger
@@ -168,20 +167,6 @@ class RealPebbleDeepLinkHandler(
 
                     else -> false
                 }
-            }
-
-            uri.scheme == "pebblejs" && uri.host?.startsWith("close") == true -> {
-                val data = uri.encodedFragment ?: return false
-                GlobalScope.launch {
-                    libPebble.watches.first()
-                        .filterIsInstance<ConnectedPebbleDevice>()
-                        .firstOrNull { it.currentPKJSSession.value != null }
-                        ?.currentPKJSSession
-                        ?.value
-                        ?.triggerOnWebviewClosed(data)
-                        ?: logger.w { "No PKJS session found, cannot handle webview close" }
-                }
-                true
             }
 
             uri.lastPathSegment?.endsWith(".pbl") ?: false -> handleLanguagePack(uri, uri.lastPathSegment!!)
