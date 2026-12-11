@@ -73,15 +73,20 @@ class MainActivity : ComponentActivity() {
                 setTheme(it)
             }
         }
+        val launching = intent
         if (savedInstanceState == null) {
-            lifecycleScope.launch { handleIntent(intent) }
+            lifecycleScope.launch { handleIntent(launching) }
         }
+        // Gravel: the navigation library reads the activity's intent when a graph is set on an empty back stack before it
+        // has handled a deep link, and in navigateUp (navigation-runtime 2.9.7, NavControllerImpl.onGraphCreated,
+        // NavController.checkDeepLinkHandled and navigateUp). Clear it before the nav host first composes.
+        setIntent(null)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
         lifecycleScope.launch { handleIntent(intent) }
+        setIntent(null)
     }
 
     private suspend fun handleIntent(intent: Intent) {
@@ -93,7 +98,6 @@ class MainActivity : ComponentActivity() {
                 launchedFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0,
             )
         ) {
-            setIntent(null)
             return
         }
         firmwarePickerRouteForNotification(
@@ -103,19 +107,22 @@ class MainActivity : ComponentActivity() {
         )?.let { route ->
             if (libPebble.watchesOrEmpty().any { it.identifier.asString == route.identifier && it.firmwarePickerServes() }) {
                 coreDeepLinkHandler.navigateTo(route)
-                setIntent(null)
                 return
             }
         }
         val uri = intent.data?.toKmpUriOrNull()
+        uri ?: return
+        // Gravel: a relaunch from Recents of a task with no live activity replays the task's saved intent with this flag
+        // (android16-release, ActivityTaskSupervisor.startActivityFromRecents); its link is not handled again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
+            logger.d { "handleIntent: not handling a link reopened from Recents" }
+            return
+        }
         if (!oAuthRedirectHandler.handleOAuthRedirect(uri)) {
-            logger.d { "handleIntent uri = ${linkForLog(uri?.toString())}" }
-            uri?.let {
-                pebbleDeepLinkHandler.handle(it)
-                coreDeepLinkHandler.handle(it)
-                experimentalDevices.handleDeepLink(it)
-            }
-            setIntent(null)
+            logger.d { "handleIntent uri = ${linkForLog(uri.toString())}" }
+            pebbleDeepLinkHandler.handle(uri)
+            coreDeepLinkHandler.handle(uri)
+            experimentalDevices.handleDeepLink(uri)
         }
     }
 
