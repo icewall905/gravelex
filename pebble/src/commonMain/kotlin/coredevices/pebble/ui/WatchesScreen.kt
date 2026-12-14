@@ -2179,8 +2179,6 @@ fun WatchDetails(
             forkInstallState.isActive
     val languagePackInstallState = (watch as? ConnectedPebble.LanguageState)?.languagePackInstallState ?: LanguagePackInstallState.Idle()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        WatchColorIndicator(watch.color())
-        Spacer(Modifier.width(8.dp))
         Text(
             text = watch.stateText(firmwareUpdateState, languagePackInstallState, coreConfig) +
                 forkInstallState.stateTextSuffix(),
@@ -2224,12 +2222,18 @@ fun WatchDetails(
             }
         }
         if (watchColorText != null) {
-            Text(
-                text = watchColorText,
-                fontSize = 12.sp,
-                lineHeight = 14.sp,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(end = 5.dp).align(Alignment.CenterVertically),
-            )
+            ) {
+                WatchColorIndicator(watch.color())
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = watchColorText,
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                )
+            }
         }
         if (watch is ConnectedPebble.Battery) {
             val batteryLevel = watch.batteryLevel
