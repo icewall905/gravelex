@@ -418,7 +418,7 @@ class HealthViewModel(
                 }.sumOf { it.duration } / 3600f,
             )
         }
-        _sleep.value = buildSleepState(stackedSleep, daysWithData, sleepEntries, tz)
+        _sleep.value = buildSleepState(stackedSleep, entriesByDay.size.coerceAtLeast(1), sleepEntries, tz)
         _heartRate.value = buildHeartRateState(start, end, dayStarts, dayLabels)
         _oxygen.value = buildOxygenState(libPebble.getHealthDataForRange(start, end), start, end)
     }
@@ -447,10 +447,10 @@ class HealthViewModel(
                     t == OverlayType.DeepSleep || t == OverlayType.DeepNap
                 }.sumOf { it.duration } / 3600f
             }
-            val count = days.count { it != null }.coerceAtLeast(1)
+            val count = days.count { it != null && it.day in entriesByDay }.coerceAtLeast(1)
             StackedSleepEntry(label, total / count, deep / count)
         }
-        _sleep.value = buildSleepState(stackedSleep, daysWithData, sleepEntries, tz)
+        _sleep.value = buildSleepState(stackedSleep, entriesByDay.size.coerceAtLeast(1), sleepEntries, tz)
         _heartRate.value = buildHeartRateState(start, end)
         _oxygen.value = buildOxygenState(libPebble.getHealthDataForRange(start, end), start, end)
     }
