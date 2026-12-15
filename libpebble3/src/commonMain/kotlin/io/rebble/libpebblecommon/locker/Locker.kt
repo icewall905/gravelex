@@ -34,7 +34,12 @@ import io.rebble.libpebblecommon.database.entity.LockerEntry
 import io.rebble.libpebblecommon.database.entity.LockerEntryAppstoreData
 import io.rebble.libpebblecommon.database.entity.LockerEntryPlatform
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
+import com.anopticlabs.gravel.locker.BUILT_IN_WATCH_APP_IDS
+import com.anopticlabs.gravel.locker.MAX_PKJS_BYTES
+import com.anopticlabs.gravel.locker.isUsablePkjsCopy
+import com.anopticlabs.gravel.locker.passesGravelChecks
 import io.rebble.libpebblecommon.disk.pbw.PbwApp
+import io.rebble.libpebblecommon.disk.pbw.readAtMost
 import io.rebble.libpebblecommon.disk.pbw.encodedPluginManifest
 import io.rebble.libpebblecommon.disk.pbw.hasWatchappBuild
 import io.rebble.libpebblecommon.disk.pbw.toLockerEntry
@@ -532,6 +537,15 @@ class Locker(
      */
     suspend fun sideloadApp(pbwApp: PbwApp, loadOnWatch: Boolean, granted: Map<String, Boolean?> = emptyMap()): Boolean {
         logger.d { "Sideloading app ${pbwApp.info.longName}" }
+        // Gravel: storing it would replace that built-in's locker entry.
+        if (Uuid.parse(pbwApp.info.uuid) in BUILT_IN_WATCH_APP_IDS) {
+            logger.w { "Refusing a PBW that claims a built-in watch app's id" }
+            return false
+        }
+        if (!pbwApp.passesGravelChecks()) {
+            logger.w { "Refusing a PBW that fails Gravel's file checks" }
+            return false
+        }
         val type = when {
             pbwApp.info.loadablePlugin != null && !pbwApp.hasWatchappBuild() -> AppType.Plugin
             pbwApp.info.watchapp.watchface -> AppType.Watchface
@@ -1092,12 +1106,14 @@ abstract class LockerPBWCache(private val context: AppContext) {
         val pkjsPath = pkjsPathForApp(appId)
         val appPath = pathForApp(appId, version)
         return when {
-            SystemFileSystem.exists(pkjsPath) -> pkjsPath
+            // Gravel: a copy over the cap is not used; the code is extracted again with the capped read.
+            isUsablePkjsCopy(pkjsPath) -> pkjsPath
             SystemFileSystem.exists(appPath) -> {
                 SystemFileSystem.createDirectories(pkjsCacheDir, false)
                 val pbwApp = PbwApp(pathForApp(appId, version))
                 pbwApp.getPKJSFile().use { source ->
-                    val js = sanitizeJS(source.readString())
+                    // Gravel: capped like the other files read from a PBW.
+                    val js = sanitizeJS(source.readAtMost(MAX_PKJS_BYTES, "pebble-js-app.js"))
                     SystemFileSystem.sink(pkjsPath).buffered().use { sink ->
                         sink.writeString(js)
                     }
