@@ -14,6 +14,7 @@ import io.rebble.libpebblecommon.database.entity.buildTimelineNotification
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotificationAction.ActionType
 import io.rebble.libpebblecommon.notification.NotificationDecision
 import io.rebble.libpebblecommon.notification.NotificationImage
+import io.rebble.libpebblecommon.notification.fitGroupTitle
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
@@ -120,19 +121,20 @@ data class LibPebbleNotification(
         parentId = ANDROID_NOTIFICATIONS_UUID,
     ) {
         itemID = uuid
+        val (watchTitle, watchSender) = fitGroupTitle(title, sender)
 
         layout = TimelineItem.Layout.GenericNotification
         if (silent) {
             flags { silent() }
         }
         attributes {
-            title?.let {
+            watchTitle?.let {
                 title { it }
             }
             body?.let {
                 body { it }
             }
-            sender?.let {
+            watchSender?.let {
                 sender { it }
             }
             color?.let {
