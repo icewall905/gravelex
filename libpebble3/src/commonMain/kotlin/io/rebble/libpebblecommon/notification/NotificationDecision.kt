@@ -17,4 +17,5 @@ enum class NotificationDecision {
     NotSentScreenOn,
     NotSentRuleFiltered,
     NotSentEmpty,
+    NotSentAppPaused,
 }

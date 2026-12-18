@@ -180,6 +180,7 @@ fun NotificationDecision.displayName(): String = when (this) {
     NotificationDecision.NotSentScreenOn -> "Screen On"
     NotificationDecision.NotSentRuleFiltered -> "Rule Filtered"
     NotificationDecision.NotSentEmpty -> "Empty"
+    NotificationDecision.NotSentAppPaused -> "App Paused"
 }
 
 private val FORMAT = LocalDateTime.Format {

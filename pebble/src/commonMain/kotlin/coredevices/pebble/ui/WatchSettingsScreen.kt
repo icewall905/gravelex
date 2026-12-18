@@ -1411,6 +1411,23 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     show = { pebbleFeatures.supportsNotificationFiltering() },
                 ),
                 basicSettingsToggleItem(
+                    title = "Ignore Paused Apps",
+                    description = "Don't send notifications from apps paused by Digital Wellbeing",
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Notifications,
+                    checked = libPebbleConfig.notificationConfig.ignorePausedApps,
+                    onCheckChanged = {
+                        libPebble.updateConfig(
+                            libPebbleConfig.copy(
+                                notificationConfig = libPebbleConfig.notificationConfig.copy(
+                                    ignorePausedApps = it
+                                )
+                            )
+                        )
+                    },
+                    show = { pebbleFeatures.supportsPausedAppFiltering() },
+                ),
+                basicSettingsToggleItem(
                     title = "Respect Phone Do Not Disturb (legacy watches)",
                     description = "Older watches: notifications won't be sent if phone is in Do Not Disturb mode (unless configured for that app/person in phone settings). Does not apply on newer watches (see Watch / Notifications / Respect Phone Do Not Disturb)",
                     topLevelType = TopLevelType.Phone,
