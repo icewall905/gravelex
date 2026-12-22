@@ -89,7 +89,14 @@ enum class WatchHardwarePlatform(val protocolNumber: UByte, private val _watchTy
 }
 
 /** Pebble Time 2 blood oxygen controls are supported by production Obelix firmware 4.41.1+. */
-fun WatchHardwarePlatform.supportsBloodOxygen(firmwareVersion: String): Boolean {
+fun WatchHardwarePlatform.supportsBloodOxygen(firmwareVersion: String): Boolean =
+    isObelixWithFirmware(firmwareVersion, minor = 41, patch = 1)
+
+/** Firmware 4.42 added a measurement interval to the blood oxygen setting. */
+fun WatchHardwarePlatform.supportsBloodOxygenInterval(firmwareVersion: String): Boolean =
+    isObelixWithFirmware(firmwareVersion, minor = 42, patch = 0)
+
+private fun WatchHardwarePlatform.isObelixWithFirmware(firmwareVersion: String, minor: Int, patch: Int): Boolean {
     if (this != WatchHardwarePlatform.CORE_OBELIX_PVT && this != WatchHardwarePlatform.CORE_OBELIX_DVT) {
         return false
     }
@@ -97,8 +104,8 @@ fun WatchHardwarePlatform.supportsBloodOxygen(firmwareVersion: String): Boolean 
         ?.mapNotNull { it.toIntOrNull() } ?: return false
     if (parts.size != 3) return false
     return parts[0] > 4 ||
-        (parts[0] == 4 && parts[1] > 41) ||
-        (parts[0] == 4 && parts[1] == 41 && parts[2] >= 1)
+        (parts[0] == 4 && parts[1] > minor) ||
+        (parts[0] == 4 && parts[1] == minor && parts[2] >= patch)
 }
 
 @Serializer(WatchHardwarePlatform::class)

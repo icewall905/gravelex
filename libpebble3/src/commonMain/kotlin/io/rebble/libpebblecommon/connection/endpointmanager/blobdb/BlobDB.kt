@@ -369,7 +369,7 @@ class BlobDB(
             "unitsDistance",
             "hrmPreferences",
             "heartRatePreferences" -> BlobDatabase.HealthParams
-            "bloodOxygenPreferences" -> BlobDatabase.HealthParams
+            "bloodOxygenPreferences", "spo2Preferences" -> BlobDatabase.HealthParams
             else -> message.database
         }
     }

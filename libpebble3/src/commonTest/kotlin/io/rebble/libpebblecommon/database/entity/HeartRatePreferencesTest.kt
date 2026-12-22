@@ -2,6 +2,7 @@ package io.rebble.libpebblecommon.database.entity
 
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.LibPebbleConfigFlow
+import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.dao.ValueParams
 import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue.Companion.encodeToString
 import io.rebble.libpebblecommon.metadata.WatchType
@@ -33,6 +34,35 @@ private val PARAMS = ValueParams(
 )
 
 class HeartRatePreferencesTest {
+    private val newFirmware = PARAMS.copy(firmwareVersion = PARAMS.firmwareVersion.copy(minor = 42, patch = 0))
+    private val legacyOxygen = HealthSettingsEntry("bloodOxygenPreferences", """{"enabled":true}""")
+    private val oxygen = HealthSettingsEntry(KEY_SPO2_PREFERENCES, """{"enabled":true,"measurementInterval":"OneHour"}""")
+
+    @Test
+    fun oxygenUsesThreeBytesOnCompatibleTime2FirmwareOnly() {
+        assertContentEquals(ubyteArrayOf(1u, 2u, 0u), oxygen.value(newFirmware))
+        assertContentEquals(ubyteArrayOf(0u, 0u, 0u), oxygen.copy(value = """{"enabled":false}""").value(newFirmware))
+        assertEquals(null, oxygen.value(PARAMS))
+        assertEquals(null, oxygen.value(newFirmware.copy(platform = WatchType.GABBRO)))
+        assertEquals(null, oxygen.value(newFirmware.copy(capabilities = emptySet())))
+    }
+
+    @Test
+    fun legacyOxygenKeyGoesOnlyToOlderFirmware() {
+        assertContentEquals(ubyteArrayOf(1u), legacyOxygen.value(PARAMS))
+        assertEquals(null, legacyOxygen.value(newFirmware))
+    }
+
+    @Test
+    fun laterOxygenEntryDecidesWhetherMonitoringIsOn() {
+        fun at(seconds: Long) = MillisecondInstant(Instant.fromEpochSeconds(seconds))
+        val off = oxygen.copy(value = """{"enabled":false,"measurementInterval":"OneHour"}""", timestamp = at(2))
+        assertEquals(BloodOxygenSettings(false, HRMonitoringInterval.OneHour), bloodOxygenSettings(legacyOxygen.copy(timestamp = at(1)), off))
+        assertEquals(BloodOxygenSettings(true, HRMonitoringInterval.OneHour), bloodOxygenSettings(legacyOxygen.copy(timestamp = at(3)), off))
+        assertEquals(BloodOxygenSettings(true, HRMonitoringInterval.TenMin), bloodOxygenSettings(legacyOxygen, null))
+        assertEquals(BloodOxygenSettings(null, HRMonitoringInterval.TenMin), bloodOxygenSettings(null, null))
+    }
+
     @Test
     fun age30MatchesTheFirmwareDefaults() {
         val expected = HeartRatePreferencesValue(

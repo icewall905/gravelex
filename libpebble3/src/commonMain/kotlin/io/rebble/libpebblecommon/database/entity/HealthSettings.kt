@@ -19,6 +19,7 @@ import io.rebble.libpebblecommon.database.entity.HrmPreferencesValue.Companion.e
 import io.rebble.libpebblecommon.database.entity.UnitsDistanceValue.Companion.asBytes
 import io.rebble.libpebblecommon.database.entity.UnitsDistanceValue.Companion.encodeToString
 import io.rebble.libpebblecommon.health.HealthSettings
+import io.rebble.libpebblecommon.metadata.WatchType
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.services.FirmwareVersion
 import io.rebble.libpebblecommon.structmapper.SBoolean
@@ -72,7 +73,11 @@ data class HealthSettingsEntry(
             KEY_HRM_PREFERENCES -> HrmPreferencesValue.fromString(value)?.asBytes(params.firmwareVersion)
             KEY_UNITS_DISTANCE -> UnitsDistanceValue.fromString(value)?.asBytes()
             KEY_HEART_RATE_PREFERENCES -> HeartRatePreferencesValue.fromString(value)?.asBytes()
-            KEY_BLOOD_OXYGEN_PREFERENCES -> BloodOxygenPreferencesValue.fromString(value)?.asBytes()
+            KEY_BLOOD_OXYGEN_PREFERENCES -> if (params.platform.usesSpO2Preferences(params.firmwareVersion)) null
+                else BloodOxygenPreferencesValue.fromString(value)?.asBytes()
+            KEY_SPO2_PREFERENCES -> if (params.platform.usesSpO2Preferences(params.firmwareVersion)) {
+                HrmPreferencesValue.fromString(value)?.asBytes(params.firmwareVersion)
+            } else null
             else -> null
         }
     }
@@ -87,6 +92,7 @@ private const val KEY_HRM_PREFERENCES = "hrmPreferences"
 private const val KEY_UNITS_DISTANCE = "unitsDistance"
 private const val KEY_HEART_RATE_PREFERENCES = "heartRatePreferences"
 private const val KEY_BLOOD_OXYGEN_PREFERENCES = "bloodOxygenPreferences"
+internal const val KEY_SPO2_PREFERENCES = "spo2Preferences"
 private val json = Json { ignoreUnknownKeys = true }
 
 // ActivityHRMSettings struct grew in firmware:
@@ -95,6 +101,12 @@ private val json = Json { ignoreUnknownKeys = true }
 private val FW_HRM_MEASUREMENT_INTERVAL = fwSentinel(4, 9, 146)
 private val FW_HRM_ACTIVITY_TRACKING = fwSentinel(4, 9, 150)
 private val FW_HRM_FIVE_MIN = fwSentinel(4, 39, 0)
+
+// v4.42 combined the legacy SpO2 keys into one three-byte ActivitySpO2Settings, laid out like ActivityHRMSettings.
+private val FW_SPO2_PREFERENCES = fwSentinel(4, 42, 0)
+
+internal fun WatchType.usesSpO2Preferences(firmware: FirmwareVersion): Boolean =
+    this == WatchType.EMERY && firmware >= FW_SPO2_PREFERENCES
 
 fun currentYear(): Int = Clock.System.todayIn(TimeZone.currentSystemDefault()).year
 
@@ -124,16 +136,18 @@ fun HealthSettingsEntryDao.getWatchSettings(): Flow<HealthSettings> {
     val heartRatePrefsFlow = getEntryFlow(KEY_HEART_RATE_PREFERENCES).map {
         HeartRatePreferencesValue.fromString(it?.value) ?: HeartRatePreferencesValue()
     }
-    val bloodOxygenPrefsFlow = getEntryFlow(KEY_BLOOD_OXYGEN_PREFERENCES).map {
-        BloodOxygenPreferencesValue.fromString(it?.value)?.enabled
-    }
+    val bloodOxygenPrefsFlow = combine(
+        getEntryFlow(KEY_BLOOD_OXYGEN_PREFERENCES),
+        getEntryFlow(KEY_SPO2_PREFERENCES),
+        ::bloodOxygenSettings,
+    )
     return combine(
         activityPrefsFlow,
         unitPrefsFlow,
         hrmPrefsFlow,
         heartRatePrefsFlow,
         bloodOxygenPrefsFlow,
-    ) { activityPrefs, unitPrefs, hrmPrefs, heartRatePrefs, bloodOxygenEnabled ->
+    ) { activityPrefs, unitPrefs, hrmPrefs, heartRatePrefs, bloodOxygen ->
         HealthSettings(
             heightMm = activityPrefs.heightMm,
             weightDag = activityPrefs.weightDag,
@@ -153,7 +167,8 @@ fun HealthSettingsEntryDao.getWatchSettings(): Flow<HealthSettings> {
             hrZone1Threshold = heartRatePrefs.zone1Threshold,
             hrZone2Threshold = heartRatePrefs.zone2Threshold,
             hrZone3Threshold = heartRatePrefs.zone3Threshold,
-            bloodOxygenEnabled = bloodOxygenEnabled,
+            bloodOxygenEnabled = bloodOxygen.enabled,
+            bloodOxygenInterval = bloodOxygen.interval,
         )
     }
 }
@@ -247,6 +262,31 @@ suspend fun HealthSettingsEntryDao.setWatchSettings(healthSettings: HealthSettin
             )
         )
     }
+    healthSettings.bloodOxygenEnabled?.let { enabled ->
+        val stored = HrmPreferencesValue.fromString(getEntry(KEY_SPO2_PREFERENCES)?.value)
+        insertOrReplace(
+            HealthSettingsEntry(
+                id = KEY_SPO2_PREFERENCES,
+                value = (stored ?: HrmPreferencesValue()).copy(
+                    enabled = enabled,
+                    measurementInterval = healthSettings.bloodOxygenInterval,
+                ).encodeToString(),
+                timestamp = now,
+            )
+        )
+    }
+}
+
+internal data class BloodOxygenSettings(val enabled: Boolean?, val interval: HRMonitoringInterval)
+
+/** Watches store one key or the other, by firmware version, so the later entry says whether monitoring is on. */
+internal fun bloodOxygenSettings(legacy: HealthSettingsEntry?, spo2: HealthSettingsEntry?): BloodOxygenSettings {
+    val prefs = HrmPreferencesValue.fromString(spo2?.value)
+    val legacyIsLater = legacy != null && (spo2 == null || legacy.timestamp.instant > spo2.timestamp.instant)
+    return BloodOxygenSettings(
+        enabled = if (legacyIsLater) BloodOxygenPreferencesValue.fromString(legacy?.value)?.enabled else prefs?.enabled,
+        interval = prefs?.measurementInterval ?: HRMonitoringInterval.TenMin,
+    )
 }
 
 /** Null means preserve the watch's current value by emitting no preference record. */

@@ -206,6 +206,7 @@ import io.rebble.libpebblecommon.js.PKJSApp
 import io.rebble.libpebblecommon.metadata.WatchType
 import io.rebble.libpebblecommon.metadata.WatchHardwarePlatform
 import io.rebble.libpebblecommon.metadata.supportsBloodOxygen
+import io.rebble.libpebblecommon.metadata.supportsBloodOxygenInterval
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.services.FirmwareVersion
 import kotlinx.coroutines.Dispatchers
@@ -362,6 +363,14 @@ object SettingsIds {
     const val HrmEnabled = "HrmEnabled"
     const val HrmMeasurementInterval = "HrmMeasurementInterval"
     const val HrmActivityTracking = "HrmActivityTracking"
+}
+
+private fun monitoringIntervalLabel(interval: HRMonitoringInterval): String = when (interval) {
+    HRMonitoringInterval.FiveMin -> "Every 5 minutes"
+    HRMonitoringInterval.TenMin -> "Every 10 minutes"
+    HRMonitoringInterval.ThirtyMin -> "Every 30 minutes"
+    HRMonitoringInterval.OneHour -> "Every hour"
+    HRMonitoringInterval.Disabled -> "Off"
 }
 
 enum class SettingsGroup(val title: String) {
@@ -780,6 +789,12 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                 watch.watchType.supportsBloodOxygen(watch.runningFwVersion)
         }
     }
+    val anyWatchHasBloodOxygenInterval = remember(watchesCastable) {
+        watchesCastable.any { watch ->
+            watch is KnownPebbleDevice &&
+                watch.watchType.supportsBloodOxygenInterval(watch.runningFwVersion)
+        }
+    }
     val anyWatchNeedsPhoneSideDnd = remember(watchesCastable, libPebbleConfig) {
         watchesCastable.any {
             it is KnownPebbleDevice && !watchReceivesWatchPrefs(it.capabilities, libPebbleConfig)
@@ -879,6 +894,9 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     }
 
     val rawSettingsItems = remember(
+            healthSettings,
+            anyWatchSupportsBloodOxygen,
+            anyWatchHasBloodOxygenInterval,
             libPebbleConfig,
             preferredSources,
             debugOptionsEnabled,
@@ -1878,6 +1896,23 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     },
                 ),
                 basicSettingsDropdownItem(
+                    title = "Blood Oxygen Sampling",
+                    description = "How often the watch checks your blood oxygen. This can have an impact on battery life.",
+                    keywords = "SpO2",
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Health,
+                    selectedItem = healthSettings.bloodOxygenInterval,
+                    items = HRMonitoringInterval.entries - HRMonitoringInterval.FiveMin,
+                    onItemSelected = {
+                        libPebble.updateHealthSettings(healthSettings.copy(bloodOxygenInterval = it))
+                    },
+                    itemText = { monitoringIntervalLabel(it) },
+                    show = {
+                        healthSettings.trackingEnabled && anyWatchHasBloodOxygenInterval &&
+                            healthSettings.bloodOxygenEnabled == true
+                    },
+                ),
+                basicSettingsDropdownItem(
                     id = SettingsIds.HrmMeasurementInterval,
                     title = "Background Sampling",
                     description = "How often the watch checks your heart rate when you're not in a workout. This can have an impact on battery life.",
@@ -1893,15 +1928,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                             healthSettings.copy(hrmMeasurementInterval = it)
                         )
                     },
-                    itemText = {
-                        when (it) {
-                            HRMonitoringInterval.FiveMin -> "Every 5 minutes"
-                            HRMonitoringInterval.TenMin -> "Every 10 minutes"
-                            HRMonitoringInterval.ThirtyMin -> "Every 30 minutes"
-                            HRMonitoringInterval.OneHour -> "Every hour"
-                            HRMonitoringInterval.Disabled -> "Off"
-                        }
-                    },
+                    itemText = { monitoringIntervalLabel(it) },
                     show = { healthSettings.trackingEnabled && healthSettings.hrmEnabled },
                 ),
                 basicSettingsToggleItem(

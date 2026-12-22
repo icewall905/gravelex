@@ -21,6 +21,8 @@ import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue
 import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue.Companion.encodeToString
 import io.rebble.libpebblecommon.database.entity.HrmPreferencesBlobItem
 import io.rebble.libpebblecommon.database.entity.HrmPreferencesValue
+import io.rebble.libpebblecommon.database.entity.KEY_SPO2_PREFERENCES
+import io.rebble.libpebblecommon.database.entity.usesSpO2Preferences
 import io.rebble.libpebblecommon.database.entity.HrmPreferencesValue.Companion.encodeToString
 import io.rebble.libpebblecommon.database.entity.UnitsDistanceValue
 import io.rebble.libpebblecommon.database.entity.seedImperialUnits
@@ -72,7 +74,11 @@ interface HealthSettingsEntryRealDao : HealthSettingsEntryDao {
                         imperialUnits = blob.imperialUnits.get() != 0.toByte(),
                     ).encodeToString()
                 }
-                "hrmPreferences" -> {
+                "hrmPreferences", KEY_SPO2_PREFERENCES -> {
+                    // v4.41 sends spo2Preferences as a single interval byte
+                    if (key == KEY_SPO2_PREFERENCES && !params.platform.usesSpO2Preferences(params.firmwareVersion)) {
+                        return BlobResponse.BlobStatus.Success
+                    }
                     // SOptional auto-detects presence from remaining buffer length; absent
                     // fields fall back to HrmPreferencesValue defaults below.
                     val blob = HrmPreferencesBlobItem(
