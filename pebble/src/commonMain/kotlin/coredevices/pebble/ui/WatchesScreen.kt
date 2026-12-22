@@ -233,6 +233,9 @@ sealed interface ScanningStatus {
     object ScanningRing : ScanningStatus
 }
 
+private const val ALLOW_BLUETOOTH_MESSAGE =
+    "Allow Bluetooth access for this app in your phone's Settings to connect to your watch."
+
 @Composable
 fun WatchesScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
     val libPebble = rememberLibPebble()
@@ -260,6 +263,8 @@ fun WatchesScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
     val requestIndexCompanion by deepLinkHandler.requestIndexCompanion.collectAsState()
 
     val bluetoothEnabled by libPebble.bluetoothEnabled.collectAsState()
+    val missingPermissions by permissionRequester.missingPermissions.collectAsState()
+    val bluetoothPermissionMissing = Permission.Bluetooth in missingPermissions
     var addFabExpanded by remember { mutableStateOf(false) }
     var showIndexAlreadyPairedDialog by remember { mutableStateOf(false) }
     var fabInfoDialog by remember { mutableStateOf<FabInfo?>(null) }
@@ -321,7 +326,7 @@ fun WatchesScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
         floatingActionButton = {
             if (!bluetoothEnabled.enabled()) {
                 FloatingActionButton(
-                    onClick = { topBarParams.showSnackbar("Enable Bluetooth to connect a Pebble") }
+                    onClick = { topBarParams.showSnackbar(if (bluetoothPermissionMissing) ALLOW_BLUETOOTH_MESSAGE else "Enable Bluetooth to connect a Pebble") }
                 ) {
                     Icon(Icons.Filled.BluetoothDisabled, "Bluetooth is disabled")
                 }
@@ -466,7 +471,7 @@ fun WatchesScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
                         )
                     ) {
                         Text(
-                            text = "Enable bluetooth to connect to your watch.",
+                            text = if (bluetoothPermissionMissing) ALLOW_BLUETOOTH_MESSAGE else "Enable bluetooth to connect to your watch.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.padding(15.dp)
