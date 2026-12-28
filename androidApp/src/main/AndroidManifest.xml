@@ -30,6 +30,11 @@
         <provider android:name="io.rebble.libpebblecommon.pebblekit.classic.PebbleKitProvider"
             android:authorities="${applicationId}.basalt" tools:replace="android:authorities" />
         <activity android:name="com.anopticlabs.gravel.planner.WorkoutPlannerActivity" android:exported="false" />
+        <!-- WebView's usage metrics need the consent of both the user and the app (Chromium 153.0.8010.11,
+             aw_metrics_service_client.cc, AwMetricsServiceClient::IsConsentGiven); this withholds the app's. -->
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
         <activity
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
