@@ -7,6 +7,8 @@ import io.rebble.libpebblecommon.plugin.PhoneSoundPlayer
 import io.rebble.libpebblecommon.plugin.PhoneNetworkMonitor
 import io.rebble.libpebblecommon.plugin.PlatformPlugins
 import android.app.Application
+import com.anopticlabs.gravel.pkjs.WatchappIds
+import com.anopticlabs.gravel.pkjs.installWatchappIds
 import io.rebble.libpebblecommon.calendar.AndroidCalendarActionHandler
 import io.rebble.libpebblecommon.calendar.AndroidSystemCalendar
 import io.rebble.libpebblecommon.calendar.PlatformCalendarActionHandler
@@ -124,6 +126,7 @@ actual val platformModule: Module = module {
     single { PebbleKitProviderNotifier.create(get<LibPebble>(), get(), get(), get(), get()) }
     single { PebbleKitCompanionRegistry.create(get<LibPebble>(), get(), get()) }
     single { PebbleKitWatchIdentity() }
+    single<WatchappIds> { installWatchappIds(get<AppContext>().context) }
     single { createPebbleKit2ProviderState(get(), get<LibPebble>(), get(), get(), get()) }
     singleOf(::PebbleKit2Datalogging)
 
