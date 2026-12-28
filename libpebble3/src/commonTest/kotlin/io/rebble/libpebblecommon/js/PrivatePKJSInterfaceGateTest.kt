@@ -89,7 +89,7 @@ class PrivatePKJSInterfaceGateTest {
             scope,
             MutableSharedFlow(extraBufferCapacity = 8),
             Channel(Channel.UNLIMITED),
-            JsTokenUtil(watchConfigFlow, plugins.permissions, FakeWatchappIds()),
+            JsTokenUtil(watchConfigFlow, plugins.permissions, FakeWatchappIds(), resolver),
             emulator,
             HttpInterceptorManager(emulator, InjectedPKJSHttpInterceptors(listOf(interceptor))) { _, _, _, _, _ -> },
             NotificationConfigFlow(configFlow),

@@ -66,7 +66,7 @@ fun createJsRunner(
     return WebViewJsRunner(
         appContext = AppContext(context),
         libPebble = libPebble,
-        jsTokenUtil = JsTokenUtil(watchConfigFlow, plugins.permissions, watchappIds),
+        jsTokenUtil = JsTokenUtil(watchConfigFlow, plugins.permissions, watchappIds, watchappPermissions),
         device = device,
         appInfo = appInfo,
         lockerEntry = lockerEntry,
