@@ -647,10 +647,11 @@ session ended this way, by the document-commit guard, or by
 
 **Dependency.** `androidx.webkit` (1.16.0) is added for `ProxyController`;
 the settings pages' own profile and the clears between apps
-(`WebViewCompat`, `ProfileStore`, `WebStorageCompat`) use it too, and the
-runner also logs its multi-process query at session start: current stable,
-Apache-2.0, on Google's Maven (F-Droid deliverable), no known advisories,
-non-deprecated API surface.
+(`WebViewCompat`, `ProfileStore`, `WebStorageCompat`) and the browser
+string's client hints (`WebSettingsCompat`, `UserAgentMetadata`) use it
+too, and the runner also logs its multi-process query at session start:
+current stable, Apache-2.0, on Google's Maven (F-Droid deliverable), no
+known advisories, non-deprecated API surface.
 
 ## Watchapp IDs
 

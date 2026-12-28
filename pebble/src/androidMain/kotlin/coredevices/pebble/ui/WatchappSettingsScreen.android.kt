@@ -24,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import com.anopticlabs.gravel.pkjs.WatchappBrowserData
+import com.anopticlabs.gravel.pkjs.genericUserAgent
 import com.anopticlabs.gravel.pkjs.settingsPageStoreName
+import com.anopticlabs.gravel.pkjs.useGenericUserAgent
 import com.anopticlabs.gravel.ui.RendererGoneAwareWebViewClient
 import com.multiplatform.webview.web.AccompanistWebChromeClient
 import com.multiplatform.webview.web.AccompanistWebViewClient
@@ -54,6 +56,7 @@ internal actual fun webViewFactory(
     network: ConfigPageNetwork,
 ): NativeWebView = defaultWebViewFactory(params).apply {
     WatchappBrowserData.useSettingsProfile(this)
+    useGenericUserAgent()
     addJavascriptInterface(ConfigNetwork(mayLoad), CONFIG_NETWORK_NAMESPACE)
     if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
         // Iframes inherit the policy, so their fresh WebSocket is limited too.
@@ -148,6 +151,12 @@ internal actual suspend fun installLocalStorage(webView: NativeWebView) {
     withContext(Dispatchers.Main) {
         webView.evaluateJavascript(WebViewJSLocalStorageInterface.INSTALL_JS, null)
     }
+}
+
+@Composable
+internal actual fun rememberSettingsPageUserAgent(): String? {
+    val context = LocalContext.current
+    return remember { genericUserAgent(context) }
 }
 
 @Composable

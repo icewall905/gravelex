@@ -44,6 +44,7 @@ import com.anopticlabs.gravel.pkjs.WatchappBrowserData
 import com.anopticlabs.gravel.pkjs.planPkjsRequest
 import com.anopticlabs.gravel.pkjs.shouldRunPkjs
 import com.anopticlabs.gravel.pkjs.toWebResourceResponse
+import com.anopticlabs.gravel.pkjs.useGenericUserAgent
 import io.rebble.libpebblecommon.NotificationConfigFlow
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.LibPebble
@@ -424,6 +425,7 @@ class WebViewJsRunner(
         webView = WebView(context).also {
             it.setWillNotDraw(true)
             WatchappBrowserData.useSessionProfile(it)
+            it.useGenericUserAgent()
             val settings = it.settings
             settings.javaScriptEnabled = true
             settings.allowFileAccess = true
