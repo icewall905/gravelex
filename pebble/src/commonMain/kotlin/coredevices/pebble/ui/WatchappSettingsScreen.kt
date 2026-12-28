@@ -138,6 +138,12 @@ internal expect suspend fun configPageNetwork(uuid: Uuid, domains: List<String>?
 
 internal expect suspend fun installLocalStorage(webView: NativeWebView)
 
+// Gravel: clears what the WebView keeps for settings pages before a page loads and after it closes (limits:
+// DESIGN_NOTES.md, "Watchapp browser data").
+internal expect fun settingsScreenOpened()
+internal expect suspend fun clearEarlierSettingsPages(): Boolean
+internal expect fun settingsScreenClosed(pages: List<NativeWebView>)
+
 @Composable
 internal expect fun rememberPlatformWebViewParams(mayLoad: (String) -> Boolean, onRendererGone: () -> Unit): PlatformWebViewParams?
 
@@ -189,6 +195,15 @@ fun WatchappSettingsScreen(
         val state = rememberWebViewState(url) {
             androidWebSettings.domStorageEnabled = true
             iOSWebSettings.isInspectable = true
+        }
+        val pages = remember { mutableListOf<NativeWebView>() }
+        DisposableEffect(Unit) {
+            settingsScreenOpened()
+            onDispose { settingsScreenClosed(pages) }
+        }
+        var earlierPagesCleared by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (clearEarlierSettingsPages()) earlierPagesCleared = true else coreNav.goBack()
         }
         val deepLinks: PebbleDeepLinkHandler = koinInject()
         val scope = rememberCoroutineScope()
@@ -390,7 +405,7 @@ fun WatchappSettingsScreen(
             }
         ) { paddingValues ->
             val pageNetwork = network
-            if (webViewUuid != null && pageNetwork != null) {
+            if (webViewUuid != null && pageNetwork != null && earlierPagesCleared) {
                 if (!pageNetwork.enforced) {
                     Text(
                         "These settings can't be opened safely on this device.",
@@ -402,7 +417,7 @@ fun WatchappSettingsScreen(
                         modifier = Modifier.fillMaxSize().padding(paddingValues),
                         navigator = navigator,
                         platformWebViewParams = platformParams,
-                        factory = { webViewFactory(it, webViewUuid, bridge, mayLoad, pageNetwork) }
+                        factory = { webViewFactory(it, webViewUuid, bridge, mayLoad, pageNetwork).also(pages::add) }
                     )
                 }
             }
