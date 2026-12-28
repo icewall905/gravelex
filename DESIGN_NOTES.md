@@ -665,7 +665,9 @@ without the serial, and with timeline emulation off the timeline token
 fails. The `ready` event hands the app that same watch token, where
 upstream's carries the watch's Bluetooth address
 (`WebViewJsRunner.signalReady`). A sideloaded app that declares another
-app's UUID replaces that app and gets its IDs.
+app's UUID replaces that app and gets its IDs. A store app whose file
+names another app than its locker entry gets no PebbleKit JS or PebbleKit
+session (Files and links from other apps).
 
 The secret is a file among the app's own files (`WatchappIdSecret`), made
 the first time an ID is derived. From API 28 client-side encrypted
