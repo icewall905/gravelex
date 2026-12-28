@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.anopticlabs.gravel.link.WatchLinkPace
 import com.anopticlabs.gravel.locker.PbwDownloadGate
 import com.anopticlabs.gravel.pkjs.NetworkDenyEnforcement
+import com.anopticlabs.gravel.pkjs.SavedWatchappIds
 import com.anopticlabs.gravel.watchapp.InjectedWatchAppCaptures
 import com.russhwolf.settings.Settings
 import io.rebble.libpebblecommon.BleConfigFlow
@@ -121,6 +122,7 @@ import io.rebble.libpebblecommon.health.Health
 import io.rebble.libpebblecommon.js.HttpInterceptorManager
 import io.rebble.libpebblecommon.js.InjectedPKJSHttpInterceptors
 import io.rebble.libpebblecommon.js.JsTokenUtil
+import io.rebble.libpebblecommon.js.createJSSettings
 import io.rebble.libpebblecommon.js.RemoteTimelineEmulator
 import io.rebble.libpebblecommon.js.createHttpClient
 import io.rebble.libpebblecommon.imaging.ImagingService
@@ -546,6 +548,10 @@ fun initKoin(
                 singleOf(::PendingFirmwareInstalls)
                 singleOf(::LastFirmwareUpdateStates)
                 singleOf(::JsTokenUtil)
+                single {
+                    val knownWatches = get<Database>().knownWatchDao()
+                    SavedWatchappIds(get(), { knownWatches.knownWatches().map { it.serial } }) { createJSSettings(get(), it) }
+                }
                 singleOf(::Datalogging)
                 singleOf(::Health)
                 singleOf(::ErrorTracker)

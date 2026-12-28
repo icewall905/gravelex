@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import com.anopticlabs.gravel.pkjs.settingsPageStoreName
 import com.anopticlabs.gravel.ui.RendererGoneAwareWebViewClient
 import com.multiplatform.webview.web.AccompanistWebChromeClient
 import com.multiplatform.webview.web.AccompanistWebViewClient
@@ -73,7 +74,7 @@ internal actual fun webViewFactory(
     }
     // Don't store the webview state (which includes localstorage) in bundle - can be too large
     isSaveEnabled = false
-    val localStorageInterface = WebViewJSLocalStorageInterface("$uuid-config", AppContext(context))
+    val localStorageInterface = WebViewJSLocalStorageInterface(settingsPageStoreName(uuid), AppContext(context))
     addJavascriptInterface(localStorageInterface, "_localStorage")
     if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
         WebViewCompat.addDocumentStartJavaScript(this, WebViewJSLocalStorageInterface.INSTALL_JS, setOf("*"))

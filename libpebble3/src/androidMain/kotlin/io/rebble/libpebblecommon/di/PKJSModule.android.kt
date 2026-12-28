@@ -30,6 +30,7 @@ actual val pkjsPlatformModule: Module = module {
             pluginClient = get(),
             dataUsage = get(),
             httpClient = get(),
+            savedWatchappIds = get(),
         )
     } bind JsRunner::class
 }
