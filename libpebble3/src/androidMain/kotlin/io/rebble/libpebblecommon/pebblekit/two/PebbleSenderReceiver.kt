@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.IBinder
 import co.touchlab.kermit.Logger
+import com.anopticlabs.gravel.locker.companionPackagesFor
 import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
@@ -19,7 +20,6 @@ import io.rebble.libpebblecommon.js.TimelineReminderJson
 import io.rebble.libpebblecommon.js.TimelinePinJson
 import io.rebble.libpebblecommon.locker.Locker
 import io.rebble.libpebblecommon.locker.LockerPBWCache
-import io.rebble.libpebblecommon.metadata.pbw.appinfo.pebbleKit2Packages
 import io.rebble.libpebblecommon.permissions.AppPermissions
 import io.rebble.libpebblecommon.permissions.PermissionDecision
 import io.rebble.libpebblecommon.permissions.pebbleKit2Key
@@ -297,7 +297,7 @@ class PebbleSenderReceiver : BasePebbleSenderReceiver(), LibPebbleKoinComponent 
         }
 
         val lockerEntry = locker.getLockerApp(uuid.toKotlinUuid()).firstOrNull() ?: return false
-        val pbwInfo = PbwApp(
+        val pbw = PbwApp(
             lockerPBWCache.getPBWFileForApp(
                 lockerEntry.properties.id,
                 lockerEntry.properties.version.orEmpty(),
@@ -305,7 +305,7 @@ class PebbleSenderReceiver : BasePebbleSenderReceiver(), LibPebbleKoinComponent 
             )
         )
 
-        return pkg in pbwInfo.info.pebbleKit2Packages() &&
+        return pkg in pbw.companionPackagesFor(lockerEntry.properties.id) &&
             permissions.request(uuid.toKotlinUuid(), pebbleKit2Key(pkg)) == PermissionDecision.Granted
     }
 }
