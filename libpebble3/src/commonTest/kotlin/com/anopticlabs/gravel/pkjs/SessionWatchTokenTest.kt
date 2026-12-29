@@ -4,19 +4,23 @@ import com.anopticlabs.gravel.testing.TestPluginBridge
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.LibPebbleConfigFlow
 import io.rebble.libpebblecommon.WatchConfigFlow
-import io.rebble.libpebblecommon.connection.FakeLibPebble
 import io.rebble.libpebblecommon.database.dao.FakeForkAppPermissionDao
+import io.rebble.libpebblecommon.database.dao.FakeTimelineNotificationRealDao
+import io.rebble.libpebblecommon.database.dao.FakeTimelinePinRealDao
+import io.rebble.libpebblecommon.database.dao.FakeTimelineReminderRealDao
 import io.rebble.libpebblecommon.database.entity.LockerAppPermissionType.PermanentWatchId
 import io.rebble.libpebblecommon.database.entity.LockerEntryAppstoreData
 import io.rebble.libpebblecommon.js.CompanionAppDevice
 import io.rebble.libpebblecommon.js.JsTokenUtil
 import io.rebble.libpebblecommon.js.PKJSInterface
+import io.rebble.libpebblecommon.js.RemoteTimelineEmulator
 import io.rebble.libpebblecommon.js.fakeJsRunner
 import io.rebble.libpebblecommon.locker.PermissionSetting
 import io.rebble.libpebblecommon.locker.WatchappPermissionResolver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.uuid.Uuid
@@ -41,8 +45,16 @@ class SessionWatchTokenTest {
         )
         val watchConfig = WatchConfigFlow(config)
         val timeline = TestPluginBridge(app, watchConfig, backgroundScope).permissions
+        val emulator = RemoteTimelineEmulator(
+            watchConfig,
+            Json,
+            FakeTimelinePinRealDao(),
+            FakeTimelineReminderRealDao(),
+            FakeTimelineNotificationRealDao(),
+            permissions = timeline,
+        )
         val tokens = JsTokenUtil(watchConfig, timeline, FakeWatchappIds(), permissions)
-        return object : PKJSInterface(runner, watch, FakeLibPebble(), tokens) {
+        return object : PKJSInterface(runner, watch, emulator, tokens) {
             override fun showToast(toast: String) = Unit
         }
     }

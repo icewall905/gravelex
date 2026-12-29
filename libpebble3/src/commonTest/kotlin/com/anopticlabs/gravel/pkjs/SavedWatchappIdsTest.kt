@@ -1,16 +1,19 @@
 package com.anopticlabs.gravel.pkjs
 
+import com.anopticlabs.gravel.testing.TestPluginBridge
 import com.russhwolf.settings.MapSettings
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.LibPebbleConfigFlow
 import io.rebble.libpebblecommon.WatchConfigFlow
-import io.rebble.libpebblecommon.database.dao.FakeLockerAppPermissionDao
+import io.rebble.libpebblecommon.database.dao.FakeForkAppPermissionDao
 import io.rebble.libpebblecommon.database.entity.LockerAppPermissionType.PermanentWatchId
 import io.rebble.libpebblecommon.database.entity.LockerEntry
 import io.rebble.libpebblecommon.database.entity.LockerEntryAppstoreData
 import io.rebble.libpebblecommon.js.JsTokenUtil
 import io.rebble.libpebblecommon.locker.PermissionSetting
 import io.rebble.libpebblecommon.locker.WatchappPermissionResolver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -21,8 +24,10 @@ import kotlin.uuid.Uuid
 class SavedWatchappIdsTest {
     private val app = Uuid.parse("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d")
     private val config = MutableStateFlow(LibPebbleConfig())
-    private val permissions = WatchappPermissionResolver(FakeLockerAppPermissionDao(), LibPebbleConfigFlow(config))
-    private val tokens = JsTokenUtil(WatchConfigFlow(config), FakeWatchappIds(), permissions)
+    private val permissions = WatchappPermissionResolver(FakeForkAppPermissionDao(), LibPebbleConfigFlow(config))
+    private val watchConfig = WatchConfigFlow(config)
+    private val timeline = TestPluginBridge(app, watchConfig, CoroutineScope(Job())).permissions
+    private val tokens = JsTokenUtil(watchConfig, timeline, FakeWatchappIds(), permissions)
     private val stores = mutableMapOf<String, MapSettings>()
     private val serials = mutableListOf(SERIAL)
     private val savedIds = SavedWatchappIds(tokens, { serials }) { stores.getOrPut(it) { MapSettings() } }
@@ -156,7 +161,7 @@ class SavedWatchappIdsTest {
     @Test
     fun savedDataWaitsForIdsThatOutlastTheProcess() = runTest {
         save("${PERMANENT}_theme" to "dark")
-        val passing = JsTokenUtil(WatchConfigFlow(config), FakeWatchappIds(lasting = false), permissions)
+        val passing = JsTokenUtil(watchConfig, timeline, FakeWatchappIds(lasting = false), permissions)
 
         SavedWatchappIds(passing, { serials }) { stores.getOrPut(it) { MapSettings() } }.updateForSession(entry(), "$app", SERIAL, OWN)
 
