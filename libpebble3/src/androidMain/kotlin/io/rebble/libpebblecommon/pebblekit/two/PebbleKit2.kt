@@ -182,7 +182,7 @@ class PebbleKit2(
         incomingConsumer = messages.onEach { appMessageData ->
             try {
                 logger.d { "Got inbound AppMessage" }
-                // Delivered to every package at once, so only if they're all allowed.
+                // The app names these packages together, so only if they're all allowed.
                 if (!targetPackages.all { isAllowed(it) }) {
                     if (!pkjsRunning) replyNACK(appMessageData.transactionId)
                     return@onEach

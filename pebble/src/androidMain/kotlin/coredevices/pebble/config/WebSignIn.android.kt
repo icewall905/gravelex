@@ -158,7 +158,7 @@ private class WebSignInView(
             setPadding(24, 16, 24, 16)
             addView(Button(activity).apply { text = "Cancel"; setOnClickListener { cancel() } })
             addView(TextView(activity).apply {
-                text = "Sign in to ${request.domain}"
+                text = "Sign in to ${request.domain}\nThis app gets access to your signed-in session on this site."
                 textSize = 16f
                 setTextColor(Color.BLACK)
                 setPadding(24, 0, 0, 0)

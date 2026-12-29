@@ -603,7 +603,8 @@ that two of their apps run on the same watch. An app you allow online can
 still recognize you, and its developer may be able to link their apps, by:
 
 - the app's own IDs and what it saves, which stay the same each time it
-  runs. Removing the app does not clear them.
+  runs. Removing the app clears what it saved, and it gets the same IDs
+  if you install it again.
 - your IP address.
 - what it can read, for example the watch's model, color, language and
   firmware version, health data the watch gives it, the phone's language,

@@ -5,8 +5,8 @@ import coredev.BlobDatabase
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.RequestedPrefSyncDone
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.SyncedWatchPrefKeys
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.recordSyncedWatchPrefKeys
+import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.requestedWatchPrefKeys
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.syncedWatchPrefKeys
-import io.rebble.libpebblecommon.database.entity.WatchPref
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,8 +55,8 @@ class WatchPrefsFullSyncTest {
 
     @Test
     fun enumeratedKeysIncludeThePrefsNewlySynced() {
-        val ids = WatchPref.enumeratePrefs().map { it.id }.toSet()
-        listOf("dndWeekdaySchedule", "dndWeekendSchedule", "lightColorDayNightEnabled", "unitsWind", "systemTextSize").forEach {
+        val ids = requestedWatchPrefKeys()
+        listOf("dndWeekdaySchedule", "dndWeekendSchedule", "lightColorDayNightEnabled", "unitsWind", "systemTextSize", "spo2Preferences").forEach {
             assertTrue(it in ids, "$it missing from the enumerated prefs")
         }
     }

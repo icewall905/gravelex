@@ -1078,7 +1078,7 @@ fun AppCapability.description(): String = when (this) {
     AppCapability.Health -> "Can access health data"
     AppCapability.Location -> "Can access location"
     AppCapability.Timeline -> "Can create timeline pins"
-    AppCapability.WebSignIn -> "Can ask you to sign in to web accounts"
+    AppCapability.WebSignIn -> "Can ask you to sign in to websites, and use the signed-in session"
 }
 
 suspend fun LibPebble.launchApp(

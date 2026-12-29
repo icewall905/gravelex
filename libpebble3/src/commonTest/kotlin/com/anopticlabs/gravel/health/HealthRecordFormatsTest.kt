@@ -129,13 +129,11 @@ class HealthRecordFormatsTest {
     }
 
     @Test
-    fun aRecordClaimingMoreSamplesThanItHoldsYieldsTheWholeOnes() {
+    fun aRecordClaimingMoreSamplesThanItHoldsIsSkippedAsCorrupt() {
         val itemSize = HEADER_BYTES + 18 + 10
         val payload = minuteRecord(version = 14, sampleSize = 18, written = 1, claimed = 2, itemSize = itemSize)
 
-        val records = parseStepsData(payload, itemSize.toUShort())
-
-        assertEquals(listOf(parsedSample(14, START, 0)), records)
+        assertEquals(emptyList(), parseStepsData(payload, itemSize.toUShort()))
     }
 
     /** A version 3 session record: 18 bytes, then [typeData] as the four 16 bit fields of its type's data. */

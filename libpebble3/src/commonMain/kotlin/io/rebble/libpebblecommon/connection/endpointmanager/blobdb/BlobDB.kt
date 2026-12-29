@@ -24,6 +24,7 @@ import io.rebble.libpebblecommon.database.dao.WeatherAppRealDao
 import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import io.rebble.libpebblecommon.database.entity.AppPrefsEntryDao
 import io.rebble.libpebblecommon.database.dao.HealthSettingsEntryRealDao
+import io.rebble.libpebblecommon.database.entity.KEY_SPO2_PREFERENCES
 import io.rebble.libpebblecommon.database.entity.WatchPref
 import io.rebble.libpebblecommon.database.entity.HealthStatDao
 import io.rebble.libpebblecommon.di.ConnectionCoroutineScope
@@ -113,6 +114,10 @@ data class SyncedWatchPrefKeys(val keysByDevice: Map<String, Set<String>>) {
     fun covers(device: String, keys: Set<String>): Boolean = keysByDevice[device]?.containsAll(keys) == true
     fun withDevice(device: String, keys: Set<String>) = copy(keysByDevice = keysByDevice + (device to keys))
 }
+
+/** The health key is stored apart from the prefs, but its value also comes from a full WatchPrefs sync. */
+internal fun requestedWatchPrefKeys(): Set<String> =
+    WatchPref.enumeratePrefs().map { it.id }.toSet() + KEY_SPO2_PREFERENCES
 
 private const val PREF_KEY_SYNCED_WATCH_PREF_KEYS = "syncedWatchPrefKeys"
 
@@ -227,7 +232,7 @@ class BlobDB(
             notificationRuleDao = blobDatabases.getNotificationRuleDao(),
             libPebbleConfigFlow = libPebbleConfigFlow,
         )
-        val currentPrefKeys = WatchPref.enumeratePrefs().map { it.id }.toSet()
+        val currentPrefKeys = requestedWatchPrefKeys()
         // Gravel: a watch is asked for all its prefs again once the phone knows keys it did not
         // when that watch last finished such a sync.
         val deviceHasPreviouslySyncedSettings =
@@ -369,7 +374,7 @@ class BlobDB(
             "unitsDistance",
             "hrmPreferences",
             "heartRatePreferences" -> BlobDatabase.HealthParams
-            "bloodOxygenPreferences", "spo2Preferences" -> BlobDatabase.HealthParams
+            "bloodOxygenPreferences", KEY_SPO2_PREFERENCES -> BlobDatabase.HealthParams
             else -> message.database
         }
     }

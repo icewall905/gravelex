@@ -16,6 +16,7 @@ import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.CancellationException
 import io.ktor.utils.io.readRemaining
+import com.anopticlabs.gravel.pkjs.settingsPageStoreName
 import io.rebble.libpebblecommon.ErrorTracker
 import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.connection.AppContext
@@ -527,6 +528,7 @@ class Locker(
         try {
             appPermissionDao.deleteByAppUuid(id)
             createJSSettings(appContext, id.toString()).clear()
+            createJSSettings(appContext, settingsPageStoreName(id)).clear()
             pluginSecureStorage(appContext, id).destroy()
             pluginFileAccess.destroy(id)
         } catch (e: CancellationException) {

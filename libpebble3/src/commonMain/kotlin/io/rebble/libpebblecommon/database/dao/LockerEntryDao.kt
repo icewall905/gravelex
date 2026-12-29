@@ -105,7 +105,7 @@ interface LockerEntryRealDao : LockerEntryDao {
         }
     }
 
-    // Gravel: removed apps' rows included; their saved data stays on the phone.
+    // Gravel: removed apps' rows included, whose saved data may still be on the phone.
     @Query("SELECT * FROM LockerEntryEntity WHERE userToken IS NOT NULL")
     suspend fun getAllWithUserToken(): List<LockerEntry>
 
