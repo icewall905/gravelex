@@ -114,6 +114,30 @@ class AndroidUpgradeTest(unittest.TestCase):
                 columns = lambda c: {r[1]: r[2:] for r in c.execute(f'PRAGMA table_info("{table}")')}
                 self.assertEqual(columns(fresh), columns(upgraded), table)
 
+    def test_launcher_visibility_upgrade_preserves_apps_permissions_and_health(self):
+        app_id = '00000000-0000-0000-0000-000000000001'
+        with create_database(55) as upgraded, create_database(56) as fresh:
+            health = insert_health(upgraded)
+            upgraded.execute('INSERT INTO LockerAppPermission VALUES (?, ?, ?)', (app_id, 'Network', 0))
+            upgraded.execute(
+                '''INSERT INTO LockerEntryEntity (
+                    recordHashcode, deleted, id, version, title, type, developerName,
+                    configurable, pbwVersionCode, sideloaded, platforms
+                ) VALUES (1, 0, ?, '1', 'Watch app', 'Watchapp', 'Developer', 0, '1', 0, '[]')''',
+                (app_id,),
+            )
+            upgrade(upgraded, migration='Database_AutoMigration_55_56_Impl.kt')
+            self.assertEqual(health, upgraded.execute('SELECT * FROM health_data').fetchall())
+            self.assertEqual((app_id, 'Network', 0), upgraded.execute(
+                'SELECT appUuid, permission, granted FROM LockerAppPermission').fetchone())
+            self.assertEqual((app_id, 0), upgraded.execute(
+                'SELECT id, hiddenInLauncher FROM LockerEntryEntity').fetchone())
+            tables = lambda c: {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertEqual(tables(fresh), tables(upgraded))
+            for table in tables(fresh):
+                columns = lambda c: {r[1]: r[2:] for r in c.execute(f'PRAGMA table_info("{table}")')}
+                self.assertEqual(columns(fresh), columns(upgraded), table)
+
     def test_core_metadata_upgrade_matches_fresh_schema(self):
         schemas = ROOT / 'util/schema/coredevices.database.CoreDatabase'
         with create_database(9, schemas) as upgraded, create_database(11, schemas) as fresh:

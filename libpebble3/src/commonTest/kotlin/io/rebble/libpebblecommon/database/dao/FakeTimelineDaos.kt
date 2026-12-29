@@ -109,6 +109,11 @@ class FakeTimelineNotificationRealDao : TimelineNotificationRealDao {
         insertOnlyAfterMs: Long,
     ): Flow<List<TimelineNotificationEntity>> = TODO("not faked")
 
+    override fun dirtyRecordsForWatchDelete(
+        identifier: String,
+        timestampMs: Long,
+    ): Flow<List<TimelineNotificationEntity>> = TODO("not faked")
+
     override suspend fun deleteStaleRecords(timestampMs: Long): Unit = TODO("not faked")
 
     override suspend fun markSyncedToWatch(syncRecord: TimelineNotificationSyncEntity): Unit = TODO("not faked")
