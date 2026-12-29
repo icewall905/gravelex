@@ -1,6 +1,13 @@
-GravelEx 0.8.1 hardens how the app accepts app and firmware files.
+GravelEx 0.9.0 brings in the useful changes from Gravel and the Pebble app up to late December 2026.
 
-- Refuses unsafe app files when installing: an archive whose contents are listed with too many entries, over-long names, or too many folders; a binary that names a different app than its metadata does; phone-side code over 8 MiB; and app metadata over 1 MiB.
-- Applies the same checks when the watch asks the phone for an app file, answering that no data is available rather than sending a file that fails them, and aborts the transfer cleanly when a file fails to read partway through.
-- Checks a firmware archive's structure and caps its manifests before an update is installed.
-- Follows the PebbleOS changelog's paging and allows its spaced version numbers, so firmware update checks keep working.
+**Before you update:** make a backup. This version upgrades the app database, and going back to an older version deletes it, health history included.
+
+- Gives each watchapp its own random watch and account IDs and its own web session, so they no longer link a developer's apps together. An app may ask to be set up again; "Permanent watch ID" on the app's page gives it the previous ID back.
+- Tightens which companion apps a watchapp can start or share data with, and which links GravelEx opens.
+- Stops notifications from apps paused by Digital Wellbeing reaching the watch. Turn off "Ignore Paused Apps" to get them again.
+- Improves notification titles and icons, replaces a notification when its image arrives, and keeps calls reaching the watch when phone call sounds are muted.
+- Fixes health settings syncing in a loop and repeated resends of watch data, and skips corrupt or future-dated health records.
+- Lets you hide watchapps from the watch's launcher.
+- Sends the blood oxygen setting in the form Pebble Time 2 needs on firmware 4.42 and newer, with a choice of sampling interval.
+- Gives plugins more web sign-in options, and says that signing in gives the app access to your session.
+- Clears a removed app's settings page data.

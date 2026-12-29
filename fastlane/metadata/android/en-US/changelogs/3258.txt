@@ -1,0 +1,1 @@
+Gives each watchapp its own IDs, tightens companion access, and fixes notifications and health sync. Back up first: going back to an older version deletes app data.
