@@ -654,7 +654,7 @@ session ended this way, by the document-commit guard, or by
 (`GeolocationInterface.endWatches`).
 
 **Dependency.** `androidx.webkit` (1.16.0) is added for `ProxyController`;
-the settings pages' own profile and the clears between apps
+the sessions' and settings pages' own profiles and the clears between apps
 (`WebViewCompat`, `ProfileStore`, `WebStorageCompat`) and the browser
 string's client hints (`WebSettingsCompat`, `UserAgentMetadata`) use it
 too, and the runner also logs its multi-process query at session start:
@@ -679,7 +679,7 @@ upstream's carries the watch's Bluetooth address
 (`WebViewJsRunner.signalReady`). A sideloaded app that declares another
 app's UUID replaces that app and gets its IDs. A store app whose file
 names another app than its locker entry gets no PebbleKit JS or PebbleKit
-session (Files and links from other apps).
+session.
 
 The secret is a file among the app's own files (`WatchappIdSecret`), made
 the first time an ID is derived. From API 28 client-side encrypted
@@ -708,10 +708,8 @@ developer. An app from a store source the user added gets the ID of the
 developer its listing names, and a sideloaded app one made from its UUID,
 so replacing one with the other changes the ID. A session reads the switch
 once, so its `ready` event and its later calls hand out one ID, and a
-change arrives with the app's next session. The install steps show the
-switch when the file replaces an app that has it on; a store listing or a
-Dev Connection install that replaces one keeps the setting without showing
-it. The account and timeline tokens have no such switch.
+change arrives with the app's next session. An install that replaces an
+app keeps the setting without showing it. The account and timeline tokens have no such switch.
 
 **IDs in saved data.** Some apps name their saved settings after the watch
 token, so a changed token would lose them. When a session starts, before
@@ -733,14 +731,25 @@ empty (0.5.2, or signed out before it).
 **Watchapp browser data.** PebbleKit JS sessions with Network on share one
 page origin, where IndexedDB, the Cache API and partitioned cookies
 outlive the session, so one app could leave an ID there for the next.
-`WatchappBrowserData` deletes the cookies, page storage and caches the
-WebView keeps in its default profile before each session's page loads. The
+Sessions load in a WebView profile of their own, `watchapp_sessions`.
+GravelEx's workout planner signs in through the default profile
+(`WorkoutPlannerActivity`), and that sign-in is neither readable by a
+watchapp nor removed by a clear. `WatchappBrowserData` deletes the cookies,
+page storage and caches of the sessions' profile before each session's page
+loads. The
 list of client hints a site asked for stays (Chromium 153.0.8010.11,
 `aw_client_hints.cc`, `PersistClientHints`). A session whose clear does
 not finish within 10 seconds loads no page, and the app's JavaScript stays
 off until its next session. While the clear runs, the app's companion
 session, its messages and a switch to another app wait too. An app keeps
 its `localStorage`, which Gravel stores itself.
+
+**Browser string.** Android's WebView can name the phone's model, Android
+version and build in its browser string, and the model and Android version
+in client hints a site asks for. PebbleKit JS sessions and settings pages
+send the string Chromium has for a WebView that hides them, with the major
+version of the WebView alone, and hints that say the same
+(`WatchappUserAgent.kt`).
 
 Settings pages load in a WebView profile of their own, cleared the same
 way before a page loads and again after it closes. A clear also empties
@@ -754,11 +763,10 @@ not happen, because Gravel's process ended for example, the one before the
 next page does it.
 
 On a WebView without `DELETE_BROWSING_DATA` or `MULTI_PROFILE`
-(`WebViewFeature`), settings pages share the default profile, and opening
-or closing one removes its cookies alone, the running session's among
-them. Without `DELETE_BROWSING_DATA`, or without `MULTI_PROFILE` while a
-settings screen is open, the clear before a session leaves the Cache API
-alone and does not wait for the delete of IndexedDB.
+(`WebViewFeature`), sessions and settings pages share the default profile
+with the workout planner. Then only the page storage of the sessions'
+origin is deleted before a session, and cookies stay, so that the planner
+stays signed in.
 
 ## PebbleKit exposure toggles
 
